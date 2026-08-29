@@ -290,6 +290,9 @@ class ComicCharacter {
         ctx.lineWidth = 3;
         ctx.stroke();
         
+        // Draw hair - different styles based on character
+        this.drawHair(ctx, centerX, centerY);
+        
         // Draw accessories
         this.drawAccessories(ctx, centerX, centerY);
         
@@ -382,13 +385,129 @@ class ComicCharacter {
             ctx.fill();
             ctx.globalAlpha = 1.0;
         }
+        
+        // Draw cape for hero/villain
+        if (this.hasCape) {
+            // Draw static cape when not moving
+            if (!this.isMoving) {
+                ctx.fillStyle = this.style === 'hero' ? '#ff4757' : '#4a4a4a';
+                ctx.beginPath();
+                ctx.moveTo(centerX - 20, centerY - 10);
+                ctx.lineTo(centerX + 20, centerY - 10);
+                ctx.lineTo(centerX + 35, centerY + 40);
+                ctx.lineTo(centerX, centerY + 50);
+                ctx.lineTo(centerX - 35, centerY + 40);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Cape borders
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+        }
+    }
+    
+    drawHair(ctx, centerX, centerY) {
+        // Draw hair with different styles based on character
+        ctx.fillStyle = this.style === 'hero' ? '#4a4a4a' : 
+                        this.style === 'villain' ? '#1a1a1a' : 
+                        this.style === 'alien' ? '#00ff00' : 
+                        this.style === 'monster' ? '#8b4513' : '#ff6b81';
+        
+        const hairStyles = ['spiky', 'bowl', 'flowing', 'messy', 'bob'];
+        const hairStyle = hairStyles[Math.floor(Math.random() * hairStyles.length)];
+        
+        // Add random variation to hair shape
+        const randomOffset = Math.sin(Date.now() / 300) * 3;
+        
+        switch (hairStyle) {
+            case 'spiky':
+                // Spiky hair
+                ctx.beginPath();
+                for (let i = 0; i < 8; i++) {
+                    const angle = (Math.PI * i) / 7 + Math.PI;
+                    const x = centerX + Math.cos(angle) * 30;
+                    const y = centerY - 35 + Math.sin(angle) * 15;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                for (let i = 0; i < 8; i++) {
+                    const angle = (Math.PI * i) / 7;
+                    const spikeHeight = 20 + Math.sin(Date.now() / 400 + i) * 5;
+                    ctx.lineTo(centerX + Math.cos(angle) * 28, centerY - 55 - spikeHeight);
+                }
+                ctx.closePath();
+                ctx.fill();
+                break;
+                
+            case 'bowl':
+                // Bowl cut
+                ctx.beginPath();
+                ctx.arc(centerX, centerY - 45, 32, Math.PI, 0);
+                ctx.lineTo(centerX + 32, centerY - 35);
+                ctx.lineTo(centerX - 32, centerY - 35);
+                ctx.closePath();
+                ctx.fill();
+                // Side bangs
+                ctx.beginPath();
+                ctx.arc(centerX - 30, centerY - 55, 8, Math.PI, 0);
+                ctx.arc(centerX + 30, centerY - 55, 8, Math.PI, 0);
+                ctx.fill();
+                break;
+                
+            case 'flowing':
+                // Long flowing hair
+                ctx.beginPath();
+                ctx.moveTo(centerX - 30, centerY - 55);
+                ctx.quadraticCurveTo(centerX - 40, centerY - 40, centerX - 35, centerY - 25);
+                ctx.lineTo(centerX + 35, centerY - 25);
+                ctx.quadraticCurveTo(centerX + 40, centerY - 40, centerX + 30, centerY - 55);
+                ctx.quadraticCurveTo(centerX + 45, centerY - 55, centerX + 45, centerY - 30);
+                ctx.quadraticCurveTo(centerX, centerY + 20, centerX - 45, centerY - 30);
+                ctx.quadraticCurveTo(centerX - 45, centerY - 55, centerX - 30, centerY - 55);
+                ctx.fill();
+                break;
+                
+            case 'messy':
+                // Messy hair with random spikes
+                for (let i = 0; i < 12; i++) {
+                    const angle = (Math.PI * i) / 6 + randomOffset;
+                    const length = 15 + Math.random() * 15;
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY - 55);
+                    ctx.lineTo(centerX + Math.cos(angle) * 25, centerY - 70 - length);
+                    ctx.lineWidth = 4 + Math.random() * 4;
+                    ctx.strokeStyle = ctx.fillStyle;
+                    ctx.stroke();
+                }
+                break;
+                
+            case 'bob':
+                // Short bob cut
+                ctx.beginPath();
+                ctx.moveTo(centerX - 30, centerY - 55);
+                ctx.lineTo(centerX - 35, centerY - 35);
+                ctx.lineTo(centerX + 35, centerY - 35);
+                ctx.lineTo(centerX + 30, centerY - 55);
+                ctx.quadraticCurveTo(centerX, centerY - 70, centerX - 30, centerY - 55);
+                ctx.fill();
+                // Sidebangs
+                ctx.beginPath();
+                ctx.moveTo(centerX - 35, centerY - 40);
+                ctx.lineTo(centerX - 38, centerY - 25);
+                ctx.lineTo(centerX + 38, centerY - 25);
+                ctx.lineTo(centerX + 35, centerY - 40);
+                ctx.fill();
+                break;
+        }
     }
     
     drawEyes(ctx, centerX, centerY) {
         ctx.fillStyle = '#000';
         
         if (this.blinkState > 0) {
-            // Eyes closed (drawing)
+            // Eyes closed
             const blinkY = centerY - 38;
             const eyeOffset = 12;
             
@@ -403,8 +522,28 @@ class ComicCharacter {
             // Eyes open
             const eyeY = centerY - 38;
             const eyeOffset = 12;
-            const eyeWidth = 6;
-            const eyeHeight = 8;
+            
+            // Dynamic eye shapes based on expression
+            let eyeHeight = 8;
+            let eyeWidth = 6;
+            
+            switch (this.expression) {
+                case 'shocked':
+                    eyeHeight = 12;
+                    eyeWidth = 8;
+                    break;
+                case 'angry':
+                    eyeHeight = 5;
+                    eyeWidth = 7;
+                    break;
+                case 'love':
+                    eyeHeight = 10;
+                    eyeWidth = 5;
+                    break;
+                default:
+                    eyeHeight = 8;
+                    eyeWidth = 6;
+            }
             
             // Draw left eye
             ctx.beginPath();
@@ -429,6 +568,69 @@ class ComicCharacter {
             ctx.arc(centerX - eyeOffset + dx, eyeY + dy, 2, 0, Math.PI * 2);
             ctx.arc(centerX + eyeOffset + dx, eyeY + dy, 2, 0, Math.PI * 2);
             ctx.fill();
+            
+            // Add expression eyebrows
+            this.drawEyebrows(ctx, centerX, centerY);
+        }
+    }
+    
+    drawEyebrows(ctx, centerX, centerY) {
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        
+        const browY = centerY - 48;
+        const browOffset = 12;
+        
+        switch (this.expression) {
+            case 'happy':
+                // Upward curving eyebrows
+                ctx.beginPath();
+                ctx.moveTo(centerX - browOffset - 10, browY);
+                ctx.quadraticCurveTo(centerX - browOffset, browY - 8, centerX - browOffset + 10, browY);
+                ctx.moveTo(centerX + browOffset - 10, browY);
+                ctx.quadraticCurveTo(centerX + browOffset, browY - 8, centerX + browOffset + 10, browY);
+                ctx.stroke();
+                break;
+                
+            case 'angry':
+                // Angled inward eyebrows
+                ctx.beginPath();
+                ctx.moveTo(centerX - browOffset - 10, browY - 5);
+                ctx.lineTo(centerX - browOffset + 5, browY + 8);
+                ctx.moveTo(centerX + browOffset + 10, browY - 5);
+                ctx.lineTo(centerX + browOffset - 5, browY + 8);
+                ctx.stroke();
+                break;
+                
+            case 'shocked':
+                // Raised eyebrows
+                ctx.beginPath();
+                ctx.moveTo(centerX - browOffset - 10, browY - 10);
+                ctx.lineTo(centerX - browOffset + 10, browY - 10);
+                ctx.moveTo(centerX + browOffset - 10, browY - 10);
+                ctx.lineTo(centerX + browOffset + 10, browY - 10);
+                ctx.stroke();
+                break;
+                
+            case 'love':
+                // Soft arched eyebrows
+                ctx.beginPath();
+                ctx.moveTo(centerX - browOffset - 10, browY);
+                ctx.quadraticCurveTo(centerX - browOffset, browY - 5, centerX - browOffset + 10, browY);
+                ctx.moveTo(centerX + browOffset - 10, browY);
+                ctx.quadraticCurveTo(centerX + browOffset, browY - 5, centerX + browOffset + 10, browY);
+                ctx.stroke();
+                break;
+                
+            default:
+                // Neutral - slightly angled
+                ctx.beginPath();
+                ctx.moveTo(centerX - browOffset - 12, browY);
+                ctx.lineTo(centerX - browOffset + 8, browY - 2);
+                ctx.moveTo(centerX + browOffset + 12, browY);
+                ctx.lineTo(centerX + browOffset - 8, browY - 2);
+                ctx.stroke();
         }
     }
     
@@ -498,6 +700,33 @@ class ComicCharacter {
                 ctx.moveTo(centerX - 5, mouthY);
                 ctx.lineTo(centerX + 5, mouthY);
                 ctx.stroke();
+                break;
+                
+            case 'laugh':
+                // Laughing mouth
+                ctx.fillStyle = '#ffcccc';
+                ctx.beginPath();
+                ctx.arc(centerX, mouthY + 8, 12, 0, Math.PI, false);
+                ctx.fill();
+                ctx.stroke();
+                // Tongue
+                ctx.fillStyle = '#ff6b81';
+                ctx.beginPath();
+                ctx.ellipse(centerX, mouthY + 20, 3, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+                
+            case 'sad':
+                // Sad frown
+                ctx.beginPath();
+                ctx.arc(centerX, mouthY + 8, 10, Math.PI, 0, false);
+                ctx.stroke();
+                // Tears
+                ctx.fillStyle = '#00aaff';
+                ctx.beginPath();
+                ctx.arc(centerX - 8, mouthY - 5, 2, 0, Math.PI * 2);
+                ctx.arc(centerX + 8, mouthY - 5, 2, 0, Math.PI * 2);
+                ctx.fill();
                 break;
         }
     }
