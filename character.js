@@ -1,306 +1,135 @@
 /**
- * Comic Book Character System
- * Renders cartoon-style comic book characters on canvas
+ * Comic Chat Character Class
+ * Procedurally generated cartoon/vector characters with expressions
  */
+import { interpolateColor } from './utils.js';
 
-class ComicCharacter {
-    constructor(id, name, color, style, expression) {
+export class ComicCharacter {
+    constructor(id, name, color, style = 'hero', expression = 'neutral', x = 0, y = 0) {
         this.id = id;
         this.name = name;
         this.color = color;
-        this.style = style || 'hero';
-        this.expression = expression || 'neutral';
-        this.x = 0;
-        this.y = 0;
-        this.targetX = 0;
-        this.targetY = 0;
-        this.width = 60;
-        this.height = 80;
+        this.style = style; // hero, villain, alien, monster, heroine
+        this.expression = expression; // neutral, happy, sad, surprised, angry, shocked, confused
+        this.x = x;
+        this.y = y;
+        this.targetX = x;
+        this.targetY = y;
         this.isMoving = false;
         this.moveSpeed = 2;
-        this.lastMoveTime = 0;
         this.isSpeaking = false;
         this.speechText = '';
-        this.speechTimer = 0;
         this.isThinking = false;
         this.thoughtText = '';
-        this.thoughtTimer = 0;
-        this.blinkState = 0;
-        this.blinkTime = 0;
-        this.floatingText = null;
-        this.floatingTimer = 0;
+        this.width = 60;
+        this.height = 80;
+        this.scale = 1;
+        this.expressionAnimation = 0;
+        this.blinkTimer = 0;
         
-        // Style-specific properties
-        this.accessory = this.getStyleAccessory(style);
-        this.hasTail = this.style === 'monster' || this.style === 'alien';
-        this.hasEars = this.style === 'hero' || this.style === 'monster';
-        this.hasHorns = this.style === 'villain' || this.style === 'alien';
-        this.hasMask = this.style === 'hero' || this.style === 'villain';
-        this.hasCape = this.style === 'hero' || this.style === 'villain';
-    }
-    
-    getStyleAccessory(style) {
-        const styles = {
-            hero: 'cape',
-            villain: ' cape', 
-            sidekick: 'bow',
-            alien: 'antenna',
-            monster: 'fur'
+        // Bounds for collision detection
+        this.bounds = {
+            x: x - 30,
+            y: y - 60,
+            width: 60,
+            height: 120
         };
-        return styles[style] || 'none';
     }
     
-    /**
-     * Update character state
-     */
     update(deltaTime) {
-        // Movement
-        if (this.x !== this.targetX || this.y !== this.targetY) {
+        // Movement interpolation
+        if (this.isMoving && (this.x !== this.targetX || this.y !== this.targetY)) {
             const dx = this.targetX - this.x;
             const dy = this.targetY - this.y;
             const distance = Math.sqrt(dx * dx + dy * dy);
             
-            if (distance > 1) {
+            if (distance > this.moveSpeed) {
                 this.x += (dx / distance) * this.moveSpeed;
                 this.y += (dy / distance) * this.moveSpeed;
-                this.isMoving = true;
             } else {
                 this.x = this.targetX;
                 this.y = this.targetY;
                 this.isMoving = false;
             }
-        }
-        
-        // Blinking
-        this.blinkTime += deltaTime;
-        if (this.blinkTime > 3000 + Math.random() * 3000) { // Random blink every 3-6 seconds
-            this.blinkState = 1; // Closing
-        }
-        if (this.blinkState > 0) {
-            this.blinkState += deltaTime;
-            if (this.blinkState > 200) { // Blink duration
-                this.blinkState = 0; // Open
-            }
-        }
-        
-        // Speech bubble timer
-        if (this.isSpeaking) {
-            this.speechTimer += deltaTime;
-            if (this.speechTimer > 3000) { // Show speech for 3 seconds
-                this.isSpeaking = false;
-                this.speechText = '';
-            }
-        }
-        
-        // Thought bubble timer
-        if (this.isThinking) {
-            this.thoughtTimer += deltaTime;
-            if (this.thoughtTimer > 4000) {
-                this.isThinking = false;
-                this.thoughtText = '';
-            }
-        }
-        
-        // Floating text timer
-        if (this.floatingText) {
-            this.floatingTimer += deltaTime;
-            this.floatingText.y -= 0.5; // Float up
             
-            if (this.floatingTimer > 2000) {
-                this.floatingText = null;
-            }
+            // Update bounds
+            this.bounds.x = this.x - 30;
+            this.bounds.y = this.y - 60;
+        }
+        
+        // Blink animation
+        this.blinkTimer += deltaTime;
+        if (this.blinkTimer > 2000 + Math.random() * 3000) {
+            this.blinkTimer = 0;
+        }
+        
+        // Expression animation
+        if (this.isSpeaking) {
+            this.expressionAnimation += deltaTime * 0.01;
+        } else {
+            this.expressionAnimation = 0;
         }
     }
     
-    /**
-     * Move character to position
-     */
     moveTo(x, y) {
         this.targetX = x;
         this.targetY = y;
+        this.isMoving = true;
     }
     
-    /**
-     * Make character speak
-     */
     speak(text) {
-        this.isSpeaking = true;
         this.speechText = text;
-        this.speechTimer = 0;
+        this.isSpeaking = true;
+        
+        // Stop speaking after 3 seconds
+        setTimeout(() => {
+            this.isSpeaking = false;
+            this.speechText = '';
+        }, 3000);
     }
     
-    /**
-     * Make character think
-     */
     think(text) {
-        this.isThinking = true;
         this.thoughtText = text;
-        this.thoughtTimer = 0;
+        this.isThinking = true;
+        
+        setTimeout(() => {
+            this.isThinking = false;
+            this.thoughtText = '';
+        }, 4000);
     }
     
-    /**
-     * Show floating text effect
-     */
-    showFloatingText(text, color) {
-        this.floatingText = {
-            text: text,
-            x: this.x,
-            y: this.y - 30,
-            color: color,
-            life: 0
-        };
-    }
-    
-    /**
-     * Draw the character on canvas
-     */
     draw(ctx) {
         const centerX = this.x;
         const centerY = this.y;
+        const scale = this.scale;
         
-        // Store character bounds for collision detection
-        this.bounds = {
-            x: centerX - 30,
-            y: centerY - 40,
-            width: 60,
-            height: 80
-        };
+        // Save context for scaling
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.scale(scale, scale);
         
-        // Draw tail if applicable
-        if (this.hasTail) {
-            ctx.save();
-            ctx.translate(centerX, centerY);
-            ctx.rotate(Math.sin(Date.now() / 200) * 0.3);
-            ctx.fillStyle = this.color;
-            ctx.beginPath();
-            ctx.ellipse(0, 40, 8, 20, Math.PI / 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-        }
-        
-        // Draw ears if applicable
-        if (this.hasEars) {
-            ctx.fillStyle = this.color;
-            ctx.beginPath();
-            ctx.arc(centerX - 25, centerY - 30, 12, 0, Math.PI * 2);
-            ctx.arc(centerX + 25, centerY - 30, 12, 0, Math.PI * 2);
-            ctx.fill();
-            
-            // Inner ears
-            ctx.fillStyle = '#f0d0c0';
-            ctx.beginPath();
-            ctx.arc(centerX - 25, centerY - 30, 7, 0, Math.PI * 2);
-            ctx.arc(centerX + 25, centerY - 30, 7, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        
-        // Draw horns if applicable
-        if (this.hasHorns) {
-            ctx.fillStyle = '#fff';
-            ctx.beginPath();
-            ctx.moveTo(centerX - 20, centerY - 35);
-            ctx.lineTo(centerX - 35, centerY - 60);
-            ctx.lineTo(centerX - 25, centerY - 45);
-            ctx.fill();
-            
-            ctx.beginPath();
-            ctx.moveTo(centerX + 20, centerY - 35);
-            ctx.lineTo(centerX + 35, centerY - 60);
-            ctx.lineTo(centerX + 25, centerY - 45);
-            ctx.fill();
-        }
-        
-        // Draw body
-        ctx.fillStyle = this.color;
+        // Draw shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
         ctx.beginPath();
-        
-        // Different body shapes based on style
-        if (this.style === 'hero') {
-            // Hero: rounded top, wider bottom
-            ctx.arc(centerX, centerY - 30, 30, Math.PI, 0);
-            ctx.lineTo(centerX + 30, centerY + 30);
-            ctx.lineTo(centerX - 30, centerY + 30);
-            ctx.closePath();
-        } else if (this.style === 'villain') {
-            // Villain: pointier, sharper angles
-            ctx.moveTo(centerX - 30, centerY - 20);
-            ctx.lineTo(centerX - 35, centerY + 30);
-            ctx.lineTo(centerX, centerY + 30);
-            ctx.lineTo(centerX + 35, centerY + 30);
-            ctx.lineTo(centerX + 30, centerY - 20);
-            ctx.quadraticCurveTo(centerX, centerY + 40, centerX - 30, centerY - 20);
-        } else if (this.style === 'alien') {
-            // Alien: head larger, oval body
-            ctx.ellipse(centerX, centerY - 20, 35, 25, 0, Math.PI, 0);
-            ctx.lineTo(centerX + 30, centerY + 20);
-            ctx.lineTo(centerX - 30, centerY + 20);
-            ctx.closePath();
-        } else if (this.style === 'monster') {
-            // Monster: rough, irregular shape
-            ctx.moveTo(centerX - 25, centerY - 20);
-            ctx.lineTo(centerX - 35, centerY - 15);
-            ctx.lineTo(centerX - 40, centerY + 10);
-            ctx.lineTo(centerX - 30, centerY + 30);
-            ctx.lineTo(centerX, centerY + 30);
-            ctx.lineTo(centerX + 30, centerY + 30);
-            ctx.lineTo(centerX + 40, centerY + 10);
-            ctx.lineTo(centerX + 35, centerY - 15);
-            ctx.lineTo(centerX + 25, centerY - 20);
-            ctx.quadraticCurveTo(centerX, centerY + 35, centerX - 25, centerY - 20);
-        } else {
-            // Default/Sidekick: rounded rectangle
-            ctx.ellipse(centerX, centerY, 25, 35, 0, 0, Math.PI * 2);
-        }
+        ctx.ellipse(0, 35, 25, 8, 0, 0, Math.PI * 2);
         ctx.fill();
         
-        // Draw mask if applicable
-        if (this.hasMask) {
-            ctx.fillStyle = '#000';
-            ctx.beginPath();
-            ctx.ellipse(centerX, centerY - 35, 22, 12, 0, 0, Math.PI * 2);
-            ctx.fill();
-        }
+        // Reset to draw body parts
+        ctx.translate(-centerX, -centerY);
         
-        // Draw cape if applicable
-        if (this.hasCape && this.isMoving) {
-            ctx.fillStyle = this.style === 'hero' ? '#ff4757' : '#4a4a4a';
-            ctx.beginPath();
-            ctx.moveTo(centerX - 20, centerY - 10);
-            ctx.lineTo(centerX + 20, centerY - 10);
-            ctx.lineTo(centerX + 35, centerY + 50 + Math.sin(Date.now() / 100) * 10);
-            ctx.lineTo(centerX, centerY + 40);
-            ctx.lineTo(centerX - 35, centerY + 50 + Math.sin(Date.now() / 100) * 10);
-            ctx.closePath();
-            ctx.fill();
-            
-            // Cape borders
-            ctx.strokeStyle = '#000';
-            ctx.lineWidth = 3;
-            ctx.stroke();
-        }
-        
-        // Draw head
-        ctx.fillStyle = '#f0d0c0'; // Skin tone
-        ctx.beginPath();
-        ctx.ellipse(centerX, centerY - 35, 28, 32, 0, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Draw head outline
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        
-        // Draw hair - different styles based on character
-        this.drawHair(ctx, centerX, centerY);
+        // Draw body based on style
+        this.drawBody(ctx, centerX, centerY);
         
         // Draw accessories
         this.drawAccessories(ctx, centerX, centerY);
         
-        // Draw eyes (position varies by blink state)
-        this.drawEyes(ctx, centerX, centerY);
+        // Draw head
+        this.drawHead(ctx, centerX, centerY);
         
-        // Draw mouth (expression dependent)
-        this.drawMouth(ctx, centerX, centerY);
+        // Draw name tag if name exists
+        if (this.name) {
+            this.drawNameTag(ctx, centerX, centerY);
+        }
         
         // Draw speech bubble if speaking
         if (this.isSpeaking && this.speechText) {
@@ -312,99 +141,421 @@ class ComicCharacter {
             this.drawThoughtBubble(ctx, centerX, centerY);
         }
         
-        // Draw floating text if active
-        if (this.floatingText) {
-            ctx.fillStyle = this.floatingText.color;
-            ctx.font = 'bold 20px "Comic Neue", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(this.floatingText.text, this.floatingText.x, this.floatingText.y);
+        ctx.restore();
+    }
+    
+    drawBody(ctx, centerX, centerY) {
+        // Body shape based on style
+        ctx.fillStyle = this.color;
+        
+        switch (this.style) {
+            case 'hero':
+                // Hero body - rounded rectangle with cape if accessory
+                ctx.fillRect(centerX - 20, centerY + 10, 40, 40);
+                // Collar
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(centerX - 5, centerY + 10, 10, 15);
+                break;
+                
+            case 'villain':
+                // Villain body - sharper angles
+                ctx.beginPath();
+                ctx.moveTo(centerX - 20, centerY + 10);
+                ctx.lineTo(centerX + 20, centerY + 10);
+                ctx.lineTo(centerX + 25, centerY + 50);
+                ctx.lineTo(centerX - 25, centerY + 50);
+                ctx.closePath();
+                ctx.fill();
+                // Collar
+                ctx.fillStyle = '#ff0000';
+                ctx.fillRect(centerX - 5, centerY + 10, 10, 15);
+                break;
+                
+            case 'alien':
+                // Alien body - taller and narrower
+                ctx.beginPath();
+                ctx.moveTo(centerX - 15, centerY + 10);
+                ctx.lineTo(centerX + 15, centerY + 10);
+                ctx.lineTo(centerX + 18, centerY + 50);
+                ctx.lineTo(centerX - 18, centerY + 50);
+                ctx.closePath();
+                ctx.fill();
+                // Chest detail
+                ctx.fillStyle = '#00ff00';
+                ctx.fillRect(centerX - 5, centerY + 25, 10, 5);
+                break;
+                
+            case 'monster':
+                // Monster body - bulky
+                ctx.beginPath();
+                ctx.moveTo(centerX - 22, centerY + 10);
+                ctx.lineTo(centerX + 22, centerY + 10);
+                ctx.lineTo(centerX + 25, centerY + 50);
+                ctx.lineTo(centerX - 25, centerY + 50);
+                ctx.closePath();
+                ctx.fill();
+                // Fur texture
+                ctx.fillStyle = '#654321';
+                for (let i = 0; i < 5; i++) {
+                    ctx.fillRect(centerX - 18 + i * 8, centerY + 20, 4, 4);
+                    ctx.fillRect(centerX - 18 + i * 8, centerY + 35, 4, 4);
+                }
+                break;
+                
+            case 'heroine':
+                // Heroine body - curved
+                ctx.beginPath();
+                ctx.moveTo(centerX - 18, centerY + 10);
+                ctx.quadraticCurveTo(centerX + 20, centerY + 30, centerX + 22, centerY + 50);
+                ctx.lineTo(centerX - 22, centerY + 50);
+                ctx.quadraticCurveTo(centerX - 20, centerY + 30, centerX - 18, centerY + 10);
+                ctx.closePath();
+                ctx.fill();
+                // Bow at chest
+                ctx.fillStyle = '#ff00ff';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY + 25, 5, 0, Math.PI * 2);
+                ctx.fill();
+                break;
         }
-        
-        // Draw name tag
-        ctx.fillStyle = '#fff';
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 2;
-        const nameWidth = ctx.measureText(this.name).width + 20;
-        const nameX = centerX - nameWidth / 2;
-        const nameY = centerY + 45;
-        
-        // Name tag background
-        ctx.fillRect(nameX - 5, nameY - 15, nameWidth, 20);
-        ctx.strokeRect(nameX - 5, nameY - 15, nameWidth, 20);
-        
-        // Name text
-        ctx.fillStyle = '#000';
-        ctx.font = 'bold 12px "Comic Neue", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(this.name, centerX, nameY + 3);
     }
     
     drawAccessories(ctx, centerX, centerY) {
-        // Draw bow accessory
         if (this.accessory === 'bow') {
-            // Sidekick bow
-            ctx.fillStyle = '#ff6b81';
+            // Bow on head
+            ctx.fillStyle = '#ff66cc';
             ctx.beginPath();
-            ctx.ellipse(centerX - 28, centerY - 15, 10, 5, -Math.PI / 4, 0, Math.PI * 2);
-            ctx.ellipse(centerX + 28, centerY - 15, 10, 5, Math.PI / 4, 0, Math.PI * 2);
+            ctx.arc(centerX - 20, centerY - 65, 12, 0, Math.PI * 2);
+            ctx.arc(centerX + 20, centerY - 65, 12, 0, Math.PI * 2);
             ctx.fill();
-            
-            ctx.fillStyle = '#ff4757';
+            ctx.fillStyle = '#cc0066';
             ctx.beginPath();
-            ctx.arc(centerX, centerY - 20, 8, 0, Math.PI * 2);
+            ctx.arc(centerX, centerY - 65, 8, 0, Math.PI * 2);
             ctx.fill();
-        }
-        
-        // Draw antenna accessory
-        if (this.accessory === 'antenna') {
-            // Alien antenna
-            ctx.strokeStyle = '#fff';
-            ctx.lineWidth = 3;
+        } else if (this.accessory === 'glasses') {
+            // Glasses
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(centerX - 18, centerY - 50, 12, 8);
+            ctx.strokeRect(centerX + 6, centerY - 50, 12, 8);
             ctx.beginPath();
-            ctx.moveTo(centerX - 15, centerY - 55);
-            ctx.lineTo(centerX - 25, centerY - 75);
+            ctx.moveTo(centerX - 6, centerY - 46);
+            ctx.lineTo(centerX + 6, centerY - 46);
             ctx.stroke();
-            
+        } else if (this.accessory === 'antenna') {
+            // Antenna
+            ctx.strokeStyle = '#ff00ff';
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(centerX + 15, centerY - 55);
-            ctx.lineTo(centerX + 25, centerY - 75);
+            ctx.moveTo(centerX, centerY - 70);
+            ctx.lineTo(centerX, centerY - 85);
             ctx.stroke();
-            
+            ctx.fillStyle = '#ff00ff';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY - 85, 3, 0, Math.PI * 2);
+            ctx.fill();
+            // Blinking light
+            if (Math.floor(Date.now() / 200) % 2 === 0) {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY - 85, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (this.accessory === 'cape') {
+            // Cape
             ctx.fillStyle = '#ff0000';
             ctx.beginPath();
-            ctx.arc(centerX - 25, centerY - 75, 5, 0, Math.PI * 2);
-            ctx.arc(centerX + 25, centerY - 75, 5, 0, Math.PI * 2);
+            ctx.moveTo(centerX, centerY + 10);
+            ctx.lineTo(centerX + 30, centerY + 50);
+            ctx.lineTo(centerX + 35, centerY + 55);
+            ctx.lineTo(centerX + 25, centerY + 55);
+            ctx.lineTo(centerX + 10, centerY + 50);
+            ctx.lineTo(centerX, centerY + 50);
+            ctx.lineTo(centerX - 10, centerY + 50);
+            ctx.lineTo(centerX - 25, centerY + 55);
+            ctx.lineTo(centerX - 35, centerY + 55);
+            ctx.lineTo(centerX - 30, centerY + 50);
+            ctx.closePath();
             ctx.fill();
-            
-            // Antenna glow
-            ctx.fillStyle = '#ff6b81';
-            ctx.globalAlpha = 0.6;
-            ctx.beginPath();
-            ctx.arc(centerX - 25, centerY - 75, 8, 0, Math.PI * 2);
-            ctx.arc(centerX + 25, centerY - 75, 8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalAlpha = 1.0;
-        }
-        
-        // Draw cape for hero/villain
-        if (this.hasCape) {
-            // Draw static cape when not moving
-            if (!this.isMoving) {
-                ctx.fillStyle = this.style === 'hero' ? '#ff4757' : '#4a4a4a';
+            // Cape pattern
+            ctx.strokeStyle = '#cc0000';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 4; i++) {
                 ctx.beginPath();
-                ctx.moveTo(centerX - 20, centerY - 10);
-                ctx.lineTo(centerX + 20, centerY - 10);
-                ctx.lineTo(centerX + 35, centerY + 40);
-                ctx.lineTo(centerX, centerY + 50);
-                ctx.lineTo(centerX - 35, centerY + 40);
-                ctx.closePath();
-                ctx.fill();
-                
-                // Cape borders
-                ctx.strokeStyle = '#000';
-                ctx.lineWidth = 3;
+                ctx.moveTo(centerX - 20 + i * 10, centerY + 20);
+                ctx.lineTo(centerX - 25 + i * 12, centerY + 50);
                 ctx.stroke();
             }
+        }
+    }
+    
+    drawHead(ctx, centerX, centerY) {
+        // Head shape based on style
+        ctx.fillStyle = this.style === 'hero' ? '#ffdbac' : 
+                        this.style === 'villain' ? '#c9c9c9' : 
+                        this.style === 'alien' ? '#90ee90' : 
+                        this.style === 'monster' ? '#deb887' : '#ffdbac';
+        
+        switch (this.style) {
+            case 'hero':
+                // Hero head - round
+                ctx.beginPath();
+                ctx.arc(centerX, centerY - 55, 28, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+                
+            case 'villain':
+                // Villain head - square
+                ctx.beginPath();
+                ctx.roundRect(centerX - 28, centerY - 83, 56, 56, 5);
+                ctx.fill();
+                break;
+                
+            case 'alien':
+                // Alien head - tall
+                ctx.beginPath();
+                ctx.ellipse(centerX, centerY - 55, 20, 30, 0, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+                
+            case 'monster':
+                // Monster head - lumpy
+                ctx.beginPath();
+                ctx.arc(centerX - 10, centerY - 60, 25, 0, Math.PI * 2);
+                ctx.arc(centerX + 10, centerY - 50, 25, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+                
+            case 'heroine':
+                // Heroine head - round with bow area
+                ctx.beginPath();
+                ctx.arc(centerX, centerY - 55, 26, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+        }
+        
+        // Draw eyes
+        this.drawEyes(ctx, centerX, centerY);
+        
+        // Draw mouth
+        this.drawMouth(ctx, centerX, centerY);
+        
+        // Draw eyebrows
+        this.drawEyebrows(ctx, centerX, centerY);
+        
+        // Draw hair
+        this.drawHair(ctx, centerX, centerY);
+    }
+    
+    drawEyes(ctx, centerX, centerY) {
+        ctx.fillStyle = '#000';
+        const eyeY = centerY - 60;
+        
+        // Blink animation
+        const isBlinking = this.blinkTimer < 100;
+        
+        if (this.expression === 'happy') {
+            // Happy eyes (closed/C shape)
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(centerX - 12, eyeY, 5, 0, Math.PI, false);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(centerX + 12, eyeY, 5, 0, Math.PI, false);
+            ctx.stroke();
+        } else if (this.expression === 'sad') {
+            // Sad eyes
+            ctx.beginPath();
+            ctx.arc(centerX - 12, eyeY, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(centerX + 12, eyeY, 5, 0, Math.PI * 2);
+            ctx.fill();
+            // Tears
+            if (this.expressionAnimation > 0) {
+                ctx.fillStyle = '#00aaff';
+                ctx.beginPath();
+                ctx.arc(centerX - 12, eyeY + 8, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (this.expression === 'surprised') {
+            // Surprised eyes (large)
+            ctx.beginPath();
+            ctx.arc(centerX - 12, eyeY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(centerX - 12, eyeY - 2, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(centerX + 12, eyeY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(centerX + 12, eyeY - 2, 2, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (this.expression === 'angry') {
+            // Angry eyes
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX - 18, eyeY - 3);
+            ctx.lineTo(centerX - 6, eyeY + 3);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(centerX + 18, eyeY - 3);
+            ctx.lineTo(centerX + 6, eyeY + 3);
+            ctx.stroke();
+        } else if (this.expression === 'shocked') {
+            // Shocked eyes
+            ctx.beginPath();
+            ctx.arc(centerX - 12, eyeY, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(centerX + 12, eyeY, 6, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (this.expression === 'confused') {
+            // Confused eyes (one raised)
+            ctx.beginPath();
+            ctx.arc(centerX - 12, eyeY, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(centerX + 7, eyeY - 6);
+            ctx.lineTo(centerX + 17, eyeY - 6);
+            ctx.stroke();
+        } else {
+            // Neutral eyes
+            if (!isBlinking) {
+                ctx.beginPath();
+                ctx.arc(centerX - 12, eyeY, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(centerX - 12, eyeY - 2, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(centerX + 12, eyeY, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(centerX + 12, eyeY - 2, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+    
+    drawMouth(ctx, centerX, centerY) {
+        const mouthY = centerY - 35;
+        const scale = this.expression === 'shocked' ? 1.2 : 1;
+        
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#000';
+        
+        if (this.expression === 'happy') {
+            // Happy mouth (C shape)
+            ctx.beginPath();
+            ctx.arc(centerX, mouthY + 2, 8, 0, Math.PI, false);
+            ctx.stroke();
+            // Tongue
+            if (this.expressionAnimation > 0) {
+                ctx.fillStyle = '#ff6666';
+                ctx.beginPath();
+                ctx.arc(centerX, mouthY + 6, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (this.expression === 'sad') {
+            // Sad mouth
+            ctx.beginPath();
+            ctx.arc(centerX, mouthY + 8, 8, Math.PI, 0);
+            ctx.stroke();
+        } else if (this.expression === 'surprised') {
+            // Surprised mouth (O shape)
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.ellipse(centerX, mouthY, 4, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (this.expression === 'angry') {
+            // Angry mouth
+            ctx.beginPath();
+            ctx.moveTo(centerX - 8, mouthY + 8);
+            ctx.lineTo(centerX + 8, mouthY + 8);
+            ctx.stroke();
+        } else if (this.expression === 'shocked') {
+            // Shocked mouth
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.ellipse(centerX, mouthY + 2, 6, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (this.expression === 'confused') {
+            // Confused mouth
+            ctx.beginPath();
+            ctx.moveTo(centerX - 8, mouthY + 6);
+            ctx.quadraticCurveTo(centerX, mouthY + 10, centerX + 8, mouthY + 6);
+            ctx.stroke();
+        } else {
+            // Neutral mouth
+            ctx.beginPath();
+            ctx.moveTo(centerX - 6, mouthY + 4);
+            ctx.lineTo(centerX + 6, mouthY + 4);
+            ctx.stroke();
+        }
+    }
+    
+    drawEyebrows(ctx, centerX, centerY) {
+        const browY = centerY - 70;
+        
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#000';
+        
+        if (this.expression === 'happy') {
+            // Happy eyebrows (upward curve)
+            ctx.beginPath();
+            ctx.moveTo(centerX - 20, browY);
+            ctx.quadraticCurveTo(centerX - 12, browY - 5, centerX - 4, browY);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(centerX + 4, browY);
+            ctx.quadraticCurveTo(centerX + 12, browY - 5, centerX + 20, browY);
+            ctx.stroke();
+        } else if (this.expression === 'sad') {
+            // Sad eyebrows (downward curve at ends)
+            ctx.beginPath();
+            ctx.moveTo(centerX - 20, browY);
+            ctx.quadraticCurveTo(centerX - 12, browY + 5, centerX - 4, browY);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(centerX + 4, browY);
+            ctx.quadraticCurveTo(centerX + 12, browY + 5, centerX + 20, browY);
+            ctx.stroke();
+        } else if (this.expression === 'angry') {
+            // Angry eyebrows (inward V)
+            ctx.beginPath();
+            ctx.moveTo(centerX - 20, browY);
+            ctx.lineTo(centerX - 12, browY - 8);
+            ctx.lineTo(centerX - 4, browY + 4);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(centerX + 20, browY);
+            ctx.lineTo(centerX + 12, browY - 8);
+            ctx.lineTo(centerX + 4, browY + 4);
+            ctx.stroke();
+        } else if (this.expression === 'surprised' || this.expression === 'shocked') {
+            // Surprised eyebrows (high)
+            ctx.beginPath();
+            ctx.moveTo(centerX - 20, browY);
+            ctx.quadraticCurveTo(centerX - 12, browY - 10, centerX - 4, browY);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(centerX + 4, browY);
+            ctx.quadraticCurveTo(centerX + 12, browY - 10, centerX + 20, browY);
+            ctx.stroke();
+        } else {
+            // Neutral eyebrows (slightly curved)
+            ctx.beginPath();
+            ctx.moveTo(centerX - 20, browY);
+            ctx.quadraticCurveTo(centerX - 12, browY + 2, centerX - 4, browY);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(centerX + 4, browY);
+            ctx.quadraticCurveTo(centerX + 12, browY + 2, centerX + 20, browY);
+            ctx.stroke();
         }
     }
     
@@ -415,15 +566,17 @@ class ComicCharacter {
                         this.style === 'alien' ? '#00ff00' : 
                         this.style === 'monster' ? '#8b4513' : '#ff6b81';
         
+        // Use a consistent hair style based on character ID (not random per frame)
+        let hairStyleIndex = 0;
+        for (let i = 0; i < this.id.length; i++) {
+            hairStyleIndex += this.id.charCodeAt(i);
+        }
         const hairStyles = ['spiky', 'bowl', 'flowing', 'messy', 'bob'];
-        const hairStyle = hairStyles[Math.floor(Math.random() * hairStyles.length)];
-        
-        // Add random variation to hair shape
-        const randomOffset = Math.sin(Date.now() / 300) * 3;
+        const hairStyle = hairStyles[hairStyleIndex % hairStyles.length];
         
         switch (hairStyle) {
             case 'spiky':
-                // Spiky hair
+                // Spiky hair (static spikes, no animation)
                 ctx.beginPath();
                 for (let i = 0; i < 8; i++) {
                     const angle = (Math.PI * i) / 7 + Math.PI;
@@ -434,7 +587,7 @@ class ComicCharacter {
                 }
                 for (let i = 0; i < 8; i++) {
                     const angle = (Math.PI * i) / 7;
-                    const spikeHeight = 20 + Math.sin(Date.now() / 400 + i) * 5;
+                    const spikeHeight = 20 + (i % 2) * 3; // Slight variation but not animated
                     ctx.lineTo(centerX + Math.cos(angle) * 28, centerY - 55 - spikeHeight);
                 }
                 ctx.closePath();
@@ -470,14 +623,15 @@ class ComicCharacter {
                 break;
                 
             case 'messy':
-                // Messy hair with random spikes
+                // Messy hair with static random spikes (seeded by character ID)
+                const messySeed = this.id.length;
                 for (let i = 0; i < 12; i++) {
-                    const angle = (Math.PI * i) / 6 + randomOffset;
-                    const length = 15 + Math.random() * 15;
+                    const angle = (Math.PI * i) / 6 + (messySeed * 0.1);
+                    const length = 15 + (i % 3) * 5;
                     ctx.beginPath();
                     ctx.moveTo(centerX, centerY - 55);
                     ctx.lineTo(centerX + Math.cos(angle) * 25, centerY - 70 - length);
-                    ctx.lineWidth = 4 + Math.random() * 4;
+                    ctx.lineWidth = 4 + (i % 2) * 4;
                     ctx.strokeStyle = ctx.fillStyle;
                     ctx.stroke();
                 }
@@ -503,321 +657,98 @@ class ComicCharacter {
         }
     }
     
-    drawEyes(ctx, centerX, centerY) {
-        ctx.fillStyle = '#000';
+    drawNameTag(ctx, centerX, centerY) {
+        if (!this.name) return;
         
-        if (this.blinkState > 0) {
-            // Eyes closed
-            const blinkY = centerY - 38;
-            const eyeOffset = 12;
-            
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(centerX - eyeOffset - 8, blinkY);
-            ctx.lineTo(centerX - eyeOffset + 8, blinkY);
-            ctx.moveTo(centerX + eyeOffset - 8, blinkY);
-            ctx.lineTo(centerX + eyeOffset + 8, blinkY);
-            ctx.stroke();
-        } else {
-            // Eyes open
-            const eyeY = centerY - 38;
-            const eyeOffset = 12;
-            
-            // Dynamic eye shapes based on expression
-            let eyeHeight = 8;
-            let eyeWidth = 6;
-            
-            switch (this.expression) {
-                case 'shocked':
-                    eyeHeight = 12;
-                    eyeWidth = 8;
-                    break;
-                case 'angry':
-                    eyeHeight = 5;
-                    eyeWidth = 7;
-                    break;
-                case 'love':
-                    eyeHeight = 10;
-                    eyeWidth = 5;
-                    break;
-                default:
-                    eyeHeight = 8;
-                    eyeWidth = 6;
-            }
-            
-            // Draw left eye
-            ctx.beginPath();
-            ctx.ellipse(centerX - eyeOffset, eyeY, eyeWidth, eyeHeight, 0, 0, Math.PI * 2);
-            ctx.fill();
-            
-            // Draw right eye
-            ctx.beginPath();
-            ctx.ellipse(centerX + eyeOffset, eyeY, eyeWidth, eyeHeight, 0, 0, Math.PI * 2);
-            ctx.fill();
-            
-            // Draw pupils (look at target)
-            const pupilOffset = 3;
-            const targetX = this.targetX;
-            const targetY = this.targetY;
-            const angle = Math.atan2(targetY - centerY, targetX - centerX);
-            const dx = Math.cos(angle) * pupilOffset;
-            const dy = Math.sin(angle) * pupilOffset;
-            
-            ctx.fillStyle = '#fff';
-            ctx.beginPath();
-            ctx.arc(centerX - eyeOffset + dx, eyeY + dy, 2, 0, Math.PI * 2);
-            ctx.arc(centerX + eyeOffset + dx, eyeY + dy, 2, 0, Math.PI * 2);
-            ctx.fill();
-            
-            // Add expression eyebrows
-            this.drawEyebrows(ctx, centerX, centerY);
-        }
-    }
-    
-    drawEyebrows(ctx, centerX, centerY) {
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        
-        const browY = centerY - 48;
-        const browOffset = 12;
-        
-        switch (this.expression) {
-            case 'happy':
-                // Upward curving eyebrows
-                ctx.beginPath();
-                ctx.moveTo(centerX - browOffset - 10, browY);
-                ctx.quadraticCurveTo(centerX - browOffset, browY - 8, centerX - browOffset + 10, browY);
-                ctx.moveTo(centerX + browOffset - 10, browY);
-                ctx.quadraticCurveTo(centerX + browOffset, browY - 8, centerX + browOffset + 10, browY);
-                ctx.stroke();
-                break;
-                
-            case 'angry':
-                // Angled inward eyebrows
-                ctx.beginPath();
-                ctx.moveTo(centerX - browOffset - 10, browY - 5);
-                ctx.lineTo(centerX - browOffset + 5, browY + 8);
-                ctx.moveTo(centerX + browOffset + 10, browY - 5);
-                ctx.lineTo(centerX + browOffset - 5, browY + 8);
-                ctx.stroke();
-                break;
-                
-            case 'shocked':
-                // Raised eyebrows
-                ctx.beginPath();
-                ctx.moveTo(centerX - browOffset - 10, browY - 10);
-                ctx.lineTo(centerX - browOffset + 10, browY - 10);
-                ctx.moveTo(centerX + browOffset - 10, browY - 10);
-                ctx.lineTo(centerX + browOffset + 10, browY - 10);
-                ctx.stroke();
-                break;
-                
-            case 'love':
-                // Soft arched eyebrows
-                ctx.beginPath();
-                ctx.moveTo(centerX - browOffset - 10, browY);
-                ctx.quadraticCurveTo(centerX - browOffset, browY - 5, centerX - browOffset + 10, browY);
-                ctx.moveTo(centerX + browOffset - 10, browY);
-                ctx.quadraticCurveTo(centerX + browOffset, browY - 5, centerX + browOffset + 10, browY);
-                ctx.stroke();
-                break;
-                
-            default:
-                // Neutral - slightly angled
-                ctx.beginPath();
-                ctx.moveTo(centerX - browOffset - 12, browY);
-                ctx.lineTo(centerX - browOffset + 8, browY - 2);
-                ctx.moveTo(centerX + browOffset + 12, browY);
-                ctx.lineTo(centerX + browOffset - 8, browY - 2);
-                ctx.stroke();
-        }
-    }
-    
-    drawMouth(ctx, centerX, centerY) {
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 3;
-        ctx.fillStyle = '#ffcccc';
-        
-        const mouthY = centerY - 15;
-        
-        switch (this.expression) {
-            case 'happy':
-                // Happy smile
-                ctx.beginPath();
-                ctx.arc(centerX, mouthY + 5, 10, 0, Math.PI, false);
-                ctx.stroke();
-                break;
-                
-            case 'shocked':
-                // Open mouth
-                ctx.beginPath();
-                ctx.ellipse(centerX, mouthY + 5, 5, 8, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-                break;
-                
-            case 'angry':
-                // Angry scowl (downward)
-                ctx.beginPath();
-                ctx.arc(centerX, mouthY + 5, 10, Math.PI, 0, false);
-                ctx.stroke();
-                break;
-                
-            case 'love':
-                // Heart-shaped mouth
-                ctx.fillStyle = '#ff6b81';
-                ctx.beginPath();
-                const heartSize = 5;
-                const heartX = centerX;
-                const heartY = mouthY + 5;
-                
-                ctx.moveTo(heartX, heartY + heartSize / 2);
-                ctx.bezierCurveTo(
-                    heartX, heartY, heartX - heartSize, heartY,
-                    heartX - heartSize, heartY - heartSize / 2
-                );
-                ctx.bezierCurveTo(
-                    heartX - heartSize, heartY - heartSize * 1.5,
-                    heartX, heartY - heartSize * 1.5,
-                    heartX, heartY - heartSize * 2
-                );
-                ctx.bezierCurveTo(
-                    heartX, heartY - heartSize * 1.5,
-                    heartX + heartSize, heartY - heartSize * 1.5,
-                    heartX + heartSize, heartY - heartSize / 2
-                );
-                ctx.bezierCurveTo(
-                    heartX + heartSize, heartY, heartX, heartY,
-                    heartX, heartY + heartSize / 2
-                );
-                ctx.fill();
-                break;
-                
-            default: // neutral
-                // Small neutral mouth
-                ctx.beginPath();
-                ctx.moveTo(centerX - 5, mouthY);
-                ctx.lineTo(centerX + 5, mouthY);
-                ctx.stroke();
-                break;
-                
-            case 'laugh':
-                // Laughing mouth
-                ctx.fillStyle = '#ffcccc';
-                ctx.beginPath();
-                ctx.arc(centerX, mouthY + 8, 12, 0, Math.PI, false);
-                ctx.fill();
-                ctx.stroke();
-                // Tongue
-                ctx.fillStyle = '#ff6b81';
-                ctx.beginPath();
-                ctx.ellipse(centerX, mouthY + 20, 3, 6, 0, 0, Math.PI * 2);
-                ctx.fill();
-                break;
-                
-            case 'sad':
-                // Sad frown
-                ctx.beginPath();
-                ctx.arc(centerX, mouthY + 8, 10, Math.PI, 0, false);
-                ctx.stroke();
-                // Tears
-                ctx.fillStyle = '#00aaff';
-                ctx.beginPath();
-                ctx.arc(centerX - 8, mouthY - 5, 2, 0, Math.PI * 2);
-                ctx.arc(centerX + 8, mouthY - 5, 2, 0, Math.PI * 2);
-                ctx.fill();
-                break;
-        }
-    }
-    
-    drawSpeechBubble(ctx, centerX, centerY) {
-        const bubbleWidth = Math.max(120, this.speechText.length * 12);
-        const bubbleHeight = 60;
-        const bubbleX = centerX - bubbleWidth / 2;
-        const bubbleY = centerY - 110;
-        
-        // Bubble background
+        const fontSize = Math.max(12, Math.min(24, this.width / 4));
         ctx.fillStyle = '#fff';
         ctx.strokeStyle = '#000';
         ctx.lineWidth = 3;
+        ctx.font = `bold ${fontSize}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
         
+        // Get text bounds for background
+        const textWidth = ctx.measureText(this.name).width;
+        const padding = 8;
+        const bgX = centerX - textWidth / 2 - padding;
+        const bgY = centerY - this.height - 5;
+        const bgWidth = textWidth + padding * 2;
+        const bgHeight = fontSize + padding;
+        
+        // Draw background
         ctx.beginPath();
-        ctx.roundRect(bubbleX, bubbleY, bubbleWidth, bubbleHeight, 15);
+        ctx.roundRect(bgX, bgY, bgWidth, bgHeight, 4);
+        ctx.fill();
+        ctx.stroke();
+        
+        // Draw text
+        ctx.fillStyle = '#000';
+        ctx.fillText(this.name, centerX, bgY + bgHeight - padding / 2);
+    }
+    
+    drawSpeechBubble(ctx, centerX, centerY) {
+        const bubbleX = centerX - 50;
+        const bubbleY = centerY - 90;
+        
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        
+        // Bubble background
+        ctx.beginPath();
+        ctx.roundRect(bubbleX, bubbleY, 100, 30, 8);
         ctx.fill();
         ctx.stroke();
         
         // Speech bubble tail
         ctx.beginPath();
-        ctx.moveTo(centerX - 15, bubbleY + bubbleHeight);
-        ctx.lineTo(centerX + 15, bubbleY + bubbleHeight);
-        ctx.lineTo(centerX, bubbleY + bubbleHeight + 20);
-        ctx.closePath();
+        ctx.moveTo(centerX, centerY - 60);
+        ctx.lineTo(centerX - 10, centerY - 55);
+        ctx.lineTo(centerX, centerY - 45);
         ctx.fill();
         ctx.stroke();
         
         // Text
         ctx.fillStyle = '#000';
-        ctx.font = 'bold 14px "Comic Neue", sans-serif';
+        ctx.font = '14px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        
-        // Wrap text if needed
-        const words = this.speechText.split(' ');
-        let line = '';
-        let y = bubbleY + bubbleHeight / 2;
-        
-        for (const word of words) {
-            const testLine = line + word + ' ';
-            const testWidth = ctx.measureText(testLine).width;
-            if (testWidth > bubbleWidth - 20 && line !== '') {
-                ctx.fillText(line, centerX, y);
-                line = word + ' ';
-                y += 18;
-            } else {
-                line = testLine;
-            }
-        }
-        if (line) {
-            ctx.fillText(line, centerX, y);
-        }
+        ctx.fillText(this.speechText, centerX, bubbleY + 15);
     }
     
     drawThoughtBubble(ctx, centerX, centerY) {
-        const bubbleWidth = Math.max(100, this.thoughtText.length * 10);
-        const bubbleHeight = 50;
-        const bubbleX = centerX - bubbleWidth / 2;
-        const bubbleY = centerY - 130;
+        const bubbleX = centerX - 45;
+        const bubbleY = centerY - 100;
         
-        // Thought bubble (cloud-like)
         ctx.fillStyle = '#fff';
         ctx.strokeStyle = '#000';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2;
         
+        // Thought bubble background
         ctx.beginPath();
-        // Main bubble part
-        ctx.ellipse(centerX, bubbleY + 15, 40, 25, 0, 0, Math.PI * 2);
-        // Smaller bubble parts
-        ctx.ellipse(centerX - 30, bubbleY + 10, 20, 15, 0, 0, Math.PI * 2);
-        ctx.ellipse(centerX - 15, bubbleY, 15, 10, 0, 0, Math.PI * 2);
-        ctx.ellipse(centerX + 25, bubbleY + 5, 18, 12, 0, 0, Math.PI * 2);
+        ctx.roundRect(bubbleX, bubbleY, 90, 30, 8);
         ctx.fill();
         ctx.stroke();
         
-        // Thought bubble tail
-        ctx.beginPath();
-        ctx.moveTo(centerX - 30, bubbleY + 35);
-        ctx.lineTo(centerX - 25, bubbleY + 40);
-        ctx.lineTo(centerX - 20, bubbleY + 30);
-        ctx.fill();
-        ctx.stroke();
+        // Thought bubble tail (dots)
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#000';
+        for (let i = 0; i < 3; i++) {
+            const x = centerX - 30 + i * 15;
+            const y = centerY - 60 - i * 3;
+            ctx.beginPath();
+            ctx.arc(x, y, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
         
         // Text
         ctx.fillStyle = '#000';
-        ctx.font = 'italic 12px "Comic Neue", sans-serif';
+        ctx.font = '12px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(this.thoughtText, centerX - 15, bubbleY + 15);
+        ctx.fillText(this.thoughtText, centerX, bubbleY + 15);
     }
     
     /**

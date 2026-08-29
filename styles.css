@@ -517,24 +517,7 @@ body {
 @media (max-width: 600px) {
     .comic-header-bar {
         flex-direction: column;
-        gap: 15px;
-    }
-    
-    .header-controls {
-        flex-direction: column;
-        width: 100%;
-    }
-    
-    .user-list-content {
-        max-width: 100%;
-    }
-    
-    .user-list-header {
-        width: 100%;
-        text-align: center;
-    }
-}
-
+        gap: 15px;\n    }\n    \n    .header-controls {\n        flex-direction: column;\n        width: 100%;\n    }\n    \n    .user-list-content {\n        max-width: 100%;\n    }\n    \n    .user-list-header {\n        width: 100%;\n        text-align: center;\n    }\n}\n\n/* Menu Responsive Styles */\n@media (max-width: 480px) {\n    .comic-panel {\n        padding: 20px 15px;\n        max-width: 100%;\n    }\n    \n    .comic-title {\n        font-size: 3.5rem;\n    }\n    \n    .form-group {\n        margin-bottom: 15px;\n    }\n    \n    .comic-label {\n        font-size: 1rem;\n    }\n    \n    .comic-input {\n        padding: 10px 12px;\n        font-size: 1rem;\n    }\n    \n    .expression-options,\n    .accessory-options,\n    .style-options {\n        flex-wrap: wrap;\n        gap: 5px;\n    }\n    \n    .expression-btn,\n    .accessory-btn,\n    .style-btn {\n        padding: 8px 12px;\n        font-size: 0.9rem;\n        min-width: auto;\n    }\n    \n    #enter-chat {\n        padding: 12px 30px;\n        font-size: 1.3rem;\n    }\n}\n
 /* Character Speech Bubble Styles */
 .comic-speech-bubble {
     position: absolute;
