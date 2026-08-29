@@ -1,0 +1,407 @@
+/* Comic Chat - Retro 16-bit Style CSS */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Courier New', monospace;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    color: #fff;
+    overflow: hidden;
+}
+
+#app {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+}
+
+/* Screen transitions */
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    animation: fadeIn 0.5s ease-in-out;
+}
+
+.screen.active {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Creation Screen */
+#creation-screen {
+    justify-content: center;
+    padding: 20px;
+}
+
+#creation-screen h1 {
+    font-size: 4rem;
+    margin-bottom: 10px;
+    text-shadow: 4px 4px 0 #000;
+    letter-spacing: 5px;
+    background: linear-gradient(45deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+    background-size: 200%;
+    animation: gradient 3s ease infinite;
+    -webkit-background-clip: text;
+    color: transparent;
+    background-clip: text;
+}
+
+@keyframes gradient {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.subtitle {
+    font-size: 1.2rem;
+    margin-bottom: 40px;
+    color: #ddd;
+    text-shadow: 2px 2px 0 #000;
+}
+
+.form-group {
+    margin-bottom: 20px;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 15px;
+    border-radius: 8px;
+    border: 3px solid #48dbfb;
+    box-shadow: 5px 5px 0 #000;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 1rem;
+    color: #48dbfb;
+}
+
+#username {
+    padding: 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 1.2rem;
+    border: 2px solid #feca57;
+    border-radius: 4px;
+    background: #fff;
+    color: #000;
+    outline: none;
+    box-shadow: 3px 3px 0 #000;
+}
+
+#username:focus {
+    border-color: #ff6b6b;
+}
+
+/* Character Preview */
+.character-preview {
+    margin: 20px auto;
+    padding: 15px;
+    background: #2d3436;
+    border: 3px solid #48dbfb;
+    border-radius: 8px;
+    box-shadow: 5px 5px 0 #000;
+}
+
+#preview-canvas {
+    border: 2px solid #fff;
+    background: #f0f0f0;
+    image-rendering: pixelated;
+}
+
+/* Accessory and Expression Buttons */
+.accessory-options, .expression-options {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.accessory-btn, .expression-btn {
+    padding: 8px 12px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    border: 2px solid #feca57;
+    border-radius: 4px;
+    background: #fff;
+    color: #000;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 2px 2px 0 #000;
+}
+
+.accessory-btn:hover, .expression-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 #000;
+}
+
+.accessory-btn.selected, .expression-btn.selected {
+    background: #48dbfb;
+    border-color: #feca57;
+    color: #fff;
+    box-shadow: 3px 3px 0 #000;
+}
+
+/* Color Picker */
+#body-color {
+    width: 100%;
+    height: 40px;
+    border: 2px solid #feca57;
+    border-radius: 4px;
+    cursor: pointer;
+    padding: 2px;
+}
+
+/* Enter Button */
+.enter-btn {
+    margin-top: 30px;
+    padding: 15px 50px;
+    font-family: 'Courier New', monospace;
+    font-size: 1.5rem;
+    font-weight: bold;
+    border: 4px solid #ff6b6b;
+    border-radius: 12px;
+    background: linear-gradient(45deg, #ff6b6b, #feca57);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 6px 6px 0 #000;
+    transition: transform 0.1s, box-shadow 0.1s;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.enter-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 #000;
+}
+
+.enter-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 #000;
+}
+
+/* Chat Screen */
+#chat-screen {
+    flex-direction: column;
+    padding: 0;
+}
+
+.chat-header {
+    width: 100%;
+    padding: 15px 20px;
+    background: #0f3460;
+    border-bottom: 4px solid #48dbfb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 0 #000;
+}
+
+.chat-header h2 {
+    font-size: 1.8rem;
+    text-shadow: 2px 2px 0 #000;
+}
+
+.leave-btn {
+    padding: 8px 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 1rem;
+    border: 2px solid #ff6b6b;
+    border-radius: 6px;
+    background: #ff6b6b;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #000;
+    transition: all 0.2s;
+}
+
+.leave-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 #000;
+    background: #ff5252;
+}
+
+/* Game Container */
+.game-container {
+    flex: 1;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    background: #0f3460;
+}
+
+/* Retro Room Background */
+#game-canvas {
+    background: 
+        linear-gradient(#1a2a6c, #b21f1f, #fdbb2d),
+        repeating-linear-gradient(0deg, transparent 0, transparent 9px, rgba(255,255,255,0.1) 10px),
+        repeating-linear-gradient(90deg, transparent 0, transparent 9px, rgba(255,255,255,0.1) 10px);
+    background-size: 100% 100%, 20px 20px, 20px 20px;
+    image-rendering: pixelated;
+    flex: 1;
+    cursor: crosshair;
+}
+
+/* Chat Input Area */
+.chat-input-area {
+    width: 300px;
+    background: #1a1a2e;
+    border-left: 4px solid #48dbfb;
+    display: flex;
+    flex-direction: column;
+    box-shadow: -4px 0 10px rgba(0,0,0,0.5);
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+    font-size: 0.9rem;
+    border-bottom: 2px solid #48dbfb;
+}
+
+.chat-messages::-webkit-scrollbar {
+    width: 8px;
+}
+
+.chat-messages::-webkit-scrollbar-track {
+    background: #0f3460;
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+    background: #feca57;
+    border-radius: 4px;
+}
+
+.chat-message {
+    margin-bottom: 8px;
+    padding: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    border-left: 3px solid #48dbfb;
+    animation: messageSlideIn 0.3s ease-out;
+}
+
+@keyframes messageSlideIn {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.chat-message .name {
+    font-weight: bold;
+    color: #48dbfb;
+    margin-bottom: 2px;
+}
+
+.chat-message .text {
+    color: #fff;
+}
+
+.input-container {
+    padding: 15px;
+    background: #16213e;
+    display: flex;
+    gap: 10px;
+    border-top: 2px solid #48dbfb;
+}
+
+#chat-input {
+    flex: 1;
+    padding: 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 1rem;
+    border: 2px solid #feca57;
+    border-radius: 4px;
+    background: #fff;
+    color: #000;
+    outline: none;
+    box-shadow: 2px 2px 0 #000;
+}
+
+#chat-input:focus {
+    border-color: #ff6b6b;
+}
+
+#send-btn {
+    padding: 10px 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 1rem;
+    font-weight: bold;
+    border: 2px solid #48dbfb;
+    border-radius: 4px;
+    background: #48dbfb;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #000;
+    transition: all 0.2s;
+}
+
+#send-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 #000;
+    background: #3dbdb4;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .game-container {
+        flex-direction: column;
+    }
+    
+    .chat-input-area {
+        width: 100%;
+        height: 200px;
+        border-left: none;
+        border-top: 4px solid #48dbfb;
+    }
+    
+    #creation-screen h1 {
+        font-size: 2.5rem;
+    }
+    
+    .enter-btn {
+        padding: 12px 30px;
+        font-size: 1.2rem;
+    }
+}
+
+/* Pixel Art Effects */
+.pixel-art {
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+}
+
+/* Retro CRT Scanline Effect */
+.crt-scanline {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.1) 50%
+    );
+    background-size: 100% 4px;
+}

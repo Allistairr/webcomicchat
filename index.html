@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comic Chat - Retro 16-bit Chat Room</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Character Creation Screen -->
+        <div id="creation-screen" class="screen active">
+            <h1> comic chat </h1>
+            <p class="subtitle">Create your pixel comic character</p>
+            
+            <div class="form-group">
+                <label for="username">Your Name:</label>
+                <input type="text" id="username" maxlength="20" placeholder="Enter your name...">
+            </div>
+            
+            <div class="form-group">
+                <label>Your Character:</label>
+                <div class="character-preview">
+                    <canvas id="preview-canvas" width="64" height="64"></canvas>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Body Color:</label>
+                <input type="color" id="body-color" value="#ff0000">
+            </div>
+            
+            <div class="form-group">
+                <label>Accessory Style:</label>
+                <div class="accessory-options">
+                    <button class="accessory-btn selected" data-style="none">None</button>
+                    <button class="accessory-btn" data-style="glasses">Glasses</button>
+                    <button class="accessory-btn" data-style="hat">Hat</button>
+                    <button class="accessory-btn" data-style="bow">Bow</button>
+                    <button class="accessory-btn" data-style="mask">Mask</button>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Facial Expression:</label>
+                <div class="expression-options">
+                    <button class="expression-btn selected" data-expression="normal">Normal</button>
+                    <button class="expression-btn" data-expression="happy">Happy</button>
+                    <button class="expression-btn" data-expression="surprised">Surprised</button>
+                    <button class="expression-btn" data-expression="angry">Angry</button>
+                    <button class="expression-btn" data-expression="tongue">Tongue</button>
+                </div>
+            </div>
+            
+            <button id="enter-chat" class="enter-btn">Enter Chat Room</button>
+        </div>
+        
+        <!-- Chat Room Screen -->
+        <div id="chat-screen" class="screen">
+            <div class="chat-header">
+                <h2>Comic Chat Room</h2>
+                <button id="leave-chat" class="leave-btn">Leave</button>
+            </div>
+            
+            <div class="game-container">
+                <canvas id="game-canvas" width="800" height="450"></canvas>
+                
+                <div class="chat-input-area">
+                    <div id="chat-messages" class="chat-messages"></div>
+                    <div class="input-container">
+                        <input type="text" id="chat-input" placeholder="Type your message..." maxlength="100">
+                        <button id="send-btn">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="character.js"></script>
+    <script src="chat.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
