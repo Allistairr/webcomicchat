@@ -1,416 +1,629 @@
-// Character Generation System for Comic Chat
-class Character {
-    constructor(name, color, accessory, expression, x = 400, y = 300) {
+/**
+ * Comic Book Character System
+ * Renders cartoon-style comic book characters on canvas
+ */
+
+class ComicCharacter {
+    constructor(id, name, color, style, expression) {
+        this.id = id;
         this.name = name;
         this.color = color;
-        this.accessory = accessory;
-        this.expression = expression;
-        this.x = x;
-        this.y = y;
-        this.moving = false;
+        this.style = style || 'hero';
+        this.expression = expression || 'neutral';
+        this.x = 0;
+        this.y = 0;
+        this.targetX = 0;
+        this.targetY = 0;
+        this.width = 60;
+        this.height = 80;
+        this.isMoving = false;
         this.moveSpeed = 2;
-        this.targetX = x;
-        this.targetY = y;
-        this.direction = 1; // 1 for right, -1 for left
-        this.blinkTimer = Math.random() * 200 + 100;
-        this.isBlinking = false;
-        this.talking = false;
-        this.talkTimer = 0;
-        this.lastMessage = "";
-        this.messageTimer = 0;
+        this.lastMoveTime = 0;
+        this.isSpeaking = false;
+        this.speechText = '';
+        this.speechTimer = 0;
+        this.isThinking = false;
+        this.thoughtText = '';
+        this.thoughtTimer = 0;
+        this.blinkState = 0;
+        this.blinkTime = 0;
+        this.floatingText = null;
+        this.floatingTimer = 0;
+        
+        // Style-specific properties
+        this.accessory = this.getStyleAccessory(style);
+        this.hasTail = this.style === 'monster' || this.style === 'alien';
+        this.hasEars = this.style === 'hero' || this.style === 'monster';
+        this.hasHorns = this.style === 'villain' || this.style === 'alien';
+        this.hasMask = this.style === 'hero' || this.style === 'villain';
+        this.hasCape = this.style === 'hero' || this.style === 'villain';
     }
-
-    update() {
+    
+    getStyleAccessory(style) {
+        const styles = {
+            hero: 'cape',
+            villain: ' cape', 
+            sidekick: 'bow',
+            alien: 'antenna',
+            monster: 'fur'
+        };
+        return styles[style] || 'none';
+    }
+    
+    /**
+     * Update character state
+     */
+    update(deltaTime) {
         // Movement
-        if (this.moving) {
+        if (this.x !== this.targetX || this.y !== this.targetY) {
             const dx = this.targetX - this.x;
             const dy = this.targetY - this.y;
             const distance = Math.sqrt(dx * dx + dy * dy);
             
-            if (distance > this.moveSpeed) {
+            if (distance > 1) {
                 this.x += (dx / distance) * this.moveSpeed;
                 this.y += (dy / distance) * this.moveSpeed;
-                this.direction = dx > 0 ? 1 : -1;
+                this.isMoving = true;
             } else {
                 this.x = this.targetX;
                 this.y = this.targetY;
-                this.moving = false;
+                this.isMoving = false;
             }
         }
-
+        
         // Blinking
-        this.blinkTimer--;
-        if (this.blinkTimer <= 0) {
-            this.isBlinking = true;
-            this.blinkTimer = Math.random() * 50 + 20; // Blink duration
-            if (this.blinkTimer > 10) {
-                this.isBlinking = false;
-                this.blinkTimer = Math.random() * 300 + 200; // Time until next blink
+        this.blinkTime += deltaTime;
+        if (this.blinkTime > 3000 + Math.random() * 3000) { // Random blink every 3-6 seconds
+            this.blinkState = 1; // Closing
+        }
+        if (this.blinkState > 0) {
+            this.blinkState += deltaTime;
+            if (this.blinkState > 200) { // Blink duration
+                this.blinkState = 0; // Open
             }
         }
-
-        // Talking animation
-        if (this.talking) {
-            this.talkTimer++;
-            if (this.talkTimer > 30) {
-                this.talking = false;
-                this.talkTimer = 0;
+        
+        // Speech bubble timer
+        if (this.isSpeaking) {
+            this.speechTimer += deltaTime;
+            if (this.speechTimer > 3000) { // Show speech for 3 seconds
+                this.isSpeaking = false;
+                this.speechText = '';
             }
         }
-
-        // Message timer (for speech bubbles)
-        if (this.messageTimer > 0) {
-            this.messageTimer--;
+        
+        // Thought bubble timer
+        if (this.isThinking) {
+            this.thoughtTimer += deltaTime;
+            if (this.thoughtTimer > 4000) {
+                this.isThinking = false;
+                this.thoughtText = '';
+            }
+        }
+        
+        // Floating text timer
+        if (this.floatingText) {
+            this.floatingTimer += deltaTime;
+            this.floatingText.y -= 0.5; // Float up
+            
+            if (this.floatingTimer > 2000) {
+                this.floatingText = null;
+            }
         }
     }
-
+    
+    /**
+     * Move character to position
+     */
+    moveTo(x, y) {
+        this.targetX = x;
+        this.targetY = y;
+    }
+    
+    /**
+     * Make character speak
+     */
+    speak(text) {
+        this.isSpeaking = true;
+        this.speechText = text;
+        this.speechTimer = 0;
+    }
+    
+    /**
+     * Make character think
+     */
+    think(text) {
+        this.isThinking = true;
+        this.thoughtText = text;
+        this.thoughtTimer = 0;
+    }
+    
+    /**
+     * Show floating text effect
+     */
+    showFloatingText(text, color) {
+        this.floatingText = {
+            text: text,
+            x: this.x,
+            y: this.y - 30,
+            color: color,
+            life: 0
+        };
+    }
+    
+    /**
+     * Draw the character on canvas
+     */
     draw(ctx) {
-        const pixelScale = 3; // Scale for pixel art look
-        const bodyWidth = 32;
-        const bodyHeight = 48;
-        const headSize = 24;
-        const centerX = Math.floor(this.x);
-        const centerY = Math.floor(this.y);
-
-        ctx.save();
-        ctx.scale(this.direction * pixelScale, pixelScale);
-
+        const centerX = this.x;
+        const centerY = this.y;
+        
+        // Store character bounds for collision detection
+        this.bounds = {
+            x: centerX - 30,
+            y: centerY - 40,
+            width: 60,
+            height: 80
+        };
+        
+        // Draw tail if applicable
+        if (this.hasTail) {
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(Math.sin(Date.now() / 200) * 0.3);
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.ellipse(0, 40, 8, 20, Math.PI / 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+        
+        // Draw ears if applicable
+        if (this.hasEars) {
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(centerX - 25, centerY - 30, 12, 0, Math.PI * 2);
+            ctx.arc(centerX + 25, centerY - 30, 12, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Inner ears
+            ctx.fillStyle = '#f0d0c0';
+            ctx.beginPath();
+            ctx.arc(centerX - 25, centerY - 30, 7, 0, Math.PI * 2);
+            ctx.arc(centerX + 25, centerY - 30, 7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // Draw horns if applicable
+        if (this.hasHorns) {
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.moveTo(centerX - 20, centerY - 35);
+            ctx.lineTo(centerX - 35, centerY - 60);
+            ctx.lineTo(centerX - 25, centerY - 45);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX + 20, centerY - 35);
+            ctx.lineTo(centerX + 35, centerY - 60);
+            ctx.lineTo(centerX + 25, centerY - 45);
+            ctx.fill();
+        }
+        
         // Draw body
         ctx.fillStyle = this.color;
-        ctx.fillRect(centerX - bodyWidth / 2, centerY - bodyHeight / 2, bodyWidth, bodyHeight);
-
+        ctx.beginPath();
+        
+        // Different body shapes based on style
+        if (this.style === 'hero') {
+            // Hero: rounded top, wider bottom
+            ctx.arc(centerX, centerY - 30, 30, Math.PI, 0);
+            ctx.lineTo(centerX + 30, centerY + 30);
+            ctx.lineTo(centerX - 30, centerY + 30);
+            ctx.closePath();
+        } else if (this.style === 'villain') {
+            // Villain: pointier, sharper angles
+            ctx.moveTo(centerX - 30, centerY - 20);
+            ctx.lineTo(centerX - 35, centerY + 30);
+            ctx.lineTo(centerX, centerY + 30);
+            ctx.lineTo(centerX + 35, centerY + 30);
+            ctx.lineTo(centerX + 30, centerY - 20);
+            ctx.quadraticCurveTo(centerX, centerY + 40, centerX - 30, centerY - 20);
+        } else if (this.style === 'alien') {
+            // Alien: head larger, oval body
+            ctx.ellipse(centerX, centerY - 20, 35, 25, 0, Math.PI, 0);
+            ctx.lineTo(centerX + 30, centerY + 20);
+            ctx.lineTo(centerX - 30, centerY + 20);
+            ctx.closePath();
+        } else if (this.style === 'monster') {
+            // Monster: rough, irregular shape
+            ctx.moveTo(centerX - 25, centerY - 20);
+            ctx.lineTo(centerX - 35, centerY - 15);
+            ctx.lineTo(centerX - 40, centerY + 10);
+            ctx.lineTo(centerX - 30, centerY + 30);
+            ctx.lineTo(centerX, centerY + 30);
+            ctx.lineTo(centerX + 30, centerY + 30);
+            ctx.lineTo(centerX + 40, centerY + 10);
+            ctx.lineTo(centerX + 35, centerY - 15);
+            ctx.lineTo(centerX + 25, centerY - 20);
+            ctx.quadraticCurveTo(centerX, centerY + 35, centerX - 25, centerY - 20);
+        } else {
+            // Default/Sidekick: rounded rectangle
+            ctx.ellipse(centerX, centerY, 25, 35, 0, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        
+        // Draw mask if applicable
+        if (this.hasMask) {
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.ellipse(centerX, centerY - 35, 22, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // Draw cape if applicable
+        if (this.hasCape && this.isMoving) {
+            ctx.fillStyle = this.style === 'hero' ? '#ff4757' : '#4a4a4a';
+            ctx.beginPath();
+            ctx.moveTo(centerX - 20, centerY - 10);
+            ctx.lineTo(centerX + 20, centerY - 10);
+            ctx.lineTo(centerX + 35, centerY + 50 + Math.sin(Date.now() / 100) * 10);
+            ctx.lineTo(centerX, centerY + 40);
+            ctx.lineTo(centerX - 35, centerY + 50 + Math.sin(Date.now() / 100) * 10);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Cape borders
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+        
         // Draw head
-        ctx.fillStyle = '#ffdbac'; // Skin tone
-        ctx.fillRect(centerX - headSize / 2, centerY - bodyHeight / 2 - headSize, headSize, headSize);
-
-        // Draw eyes
-        this.drawEyes(ctx, centerX, centerY - bodyHeight / 2 - headSize + 6, headSize);
-
-        // Draw mouth
-        this.drawMouth(ctx, centerX, centerY - bodyHeight / 2 - headSize + 14, headSize);
-
-        // Draw accessory
-        this.drawAccessory(ctx, centerX, centerY - bodyHeight / 2 - headSize, headSize);
-
-        ctx.restore();
-
-        // Draw speech bubble if talking
-        if (this.messageTimer > 0 && this.lastMessage) {
-            this.drawSpeechBubble(ctx, centerX, centerY - bodyHeight - 20);
-        }
-    }
-
-    drawEyes(ctx, centerX, centerY, headSize) {
-        const eyeWidth = 4;
-        const eyeHeight = 4;
-        const eyeSpacing = 6;
-
-        if (this.isBlinking) {
-            // Closed eyes
-            ctx.fillStyle = '#000';
-            ctx.fillRect(centerX - eyeSpacing / 2 - eyeWidth / 2, centerY, eyeWidth, 1);
-            ctx.fillRect(centerX + eyeSpacing / 2 - eyeWidth / 2, centerY, eyeWidth, 1);
-        } else {
-            // Open eyes
-            ctx.fillStyle = '#000';
-            const expressionOffset = this.getExpressionOffset();
-
-            if (this.expression === 'happy') {
-                // Squinting happy eyes
-                ctx.fillRect(centerX - eyeSpacing / 2 - eyeWidth / 2 + 1, centerY + 1, eyeWidth - 2, eyeHeight - 2);
-                ctx.fillRect(centerX + eyeSpacing / 2 - eyeWidth / 2 + 1, centerY + 1, eyeWidth - 2, eyeHeight - 2);
-            } else if (this.expression === 'surprised') {
-                // Wide eyes
-                ctx.fillRect(centerX - eyeSpacing / 2 - eyeWidth / 2, centerY - 1, eyeWidth, eyeHeight + 2);
-                ctx.fillRect(centerX + eyeSpacing / 2 - eyeWidth / 2, centerY - 1, eyeWidth, eyeHeight + 2);
-            } else if (this.expression === 'angry') {
-                // Angled angry eyes
-                ctx.fillRect(centerX - eyeSpacing / 2 - eyeWidth / 2, centerY, eyeWidth, eyeHeight);
-                ctx.fillRect(centerX + eyeSpacing / 2 - eyeWidth / 2, centerY, eyeWidth, eyeHeight);
-            } else if (this.expression === 'tongue') {
-                // Normal eyes with tongue out
-                ctx.fillRect(centerX - eyeSpacing / 2 - eyeWidth / 2, centerY, eyeWidth, eyeHeight);
-                ctx.fillRect(centerX + eyeSpacing / 2 - eyeWidth / 2, centerY, eyeWidth, eyeHeight);
-            } else {
-                // Normal eyes
-                ctx.fillRect(centerX - eyeSpacing / 2 - eyeWidth / 2, centerY, eyeWidth, eyeHeight);
-                ctx.fillRect(centerX + eyeSpacing / 2 - eyeWidth / 2, centerY, eyeWidth, eyeHeight);
-            }
-        }
-    }
-
-    drawMouth(ctx, centerX, centerY, headSize) {
-        if (this.expression === 'happy') {
-            // Smile
-            ctx.fillStyle = '#cc8866';
-            ctx.fillRect(centerX - 3, centerY + 2, 6, 3);
-            ctx.fillStyle = '#cc8866';
-            ctx.fillRect(centerX - 2, centerY + 3, 4, 1);
-        } else if (this.expression === 'surprised') {
-            // Open mouth
-            ctx.fillStyle = '#000';
-            ctx.fillRect(centerX - 3, centerY + 3, 6, 4);
-            ctx.fillStyle = '#ffdbac';
-            ctx.fillRect(centerX - 2, centerY + 4, 4, 2);
-        } else if (this.expression === 'angry') {
-            // Frown
-            ctx.fillStyle = '#000';
-            ctx.fillRect(centerX - 4, centerY + 6, 8, 1);
-        } else if (this.expression === 'tongue') {
-            // Smile with tongue
-            ctx.fillStyle = '#cc8866';
-            ctx.fillRect(centerX - 3, centerY + 2, 6, 2);
-            ctx.fillStyle = '#cc8866';
-            ctx.fillRect(centerX - 2, centerY + 3, 4, 1);
-            ctx.fillStyle = '#ff6666';
-            ctx.fillRect(centerX - 1, centerY + 4, 2, 2);
-        } else {
-            // Neutral
-            ctx.fillStyle = '#000';
-            ctx.fillRect(centerX - 2, centerY + 4, 4, 1);
-        }
-
-        if (this.talking) {
-            // Open mouth for talking
-            ctx.fillStyle = '#000';
-            ctx.fillRect(centerX - 3, centerY + 3, 6, 4);
-            ctx.fillStyle = '#cc8866';
-            ctx.fillRect(centerX - 2, centerY + 4, 4, 2);
-        }
-    }
-
-    drawAccessory(ctx, centerX, centerY, headSize) {
-        ctx.fillStyle = '#333';
+        ctx.fillStyle = '#f0d0c0'; // Skin tone
+        ctx.beginPath();
+        ctx.ellipse(centerX, centerY - 35, 28, 32, 0, 0, Math.PI * 2);
+        ctx.fill();
         
-        if (this.accessory === 'glasses') {
-            // Draw glasses
-            ctx.fillRect(centerX - 7, centerY - 2, 6, 5);
-            ctx.fillRect(centerX + 1, centerY - 2, 6, 5);
-            ctx.fillRect(centerX - 1, centerY - 1, 2, 1);
-        } else if (this.accessory === 'hat') {
-            // Draw hat
-            ctx.fillStyle = '#8b4513';
-            ctx.fillRect(centerX - 8, centerY - 10, 16, 3); // Brim
-            ctx.fillRect(centerX - 5, centerY - 16, 10, 6); // Top
-        } else if (this.accessory === 'bow') {
-            // Draw bow
-            ctx.fillStyle = '#ff69b4';
-            ctx.fillRect(centerX - 6, centerY - 10, 4, 8); // Bow center
-            ctx.fillRect(centerX - 8, centerY - 8, 2, 4); // Left bow
-            ctx.fillRect(centerX + 6, centerY - 8, 2, 4); // Right bow
-            ctx.fillRect(centerX - 2, centerY - 12, 4, 2); // Bow top
-        } else if (this.accessory === 'mask') {
-            // Draw mask
-            ctx.fillStyle = '#000';
-            ctx.fillRect(centerX - 6, centerY - 4, 12, 4); // Mask base
-            ctx.fillRect(centerX - 1, centerY - 4, 2, 5); // Nose bridge
+        // Draw head outline
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        
+        // Draw accessories
+        this.drawAccessories(ctx, centerX, centerY);
+        
+        // Draw eyes (position varies by blink state)
+        this.drawEyes(ctx, centerX, centerY);
+        
+        // Draw mouth (expression dependent)
+        this.drawMouth(ctx, centerX, centerY);
+        
+        // Draw speech bubble if speaking
+        if (this.isSpeaking && this.speechText) {
+            this.drawSpeechBubble(ctx, centerX, centerY);
         }
-    }
-
-    getExpressionOffset() {
-        switch (this.expression) {
-            case 'happy': return 1;
-            case 'surprised': return -1;
-            case 'angry': return -1;
-            default: return 0;
+        
+        // Draw thought bubble if thinking
+        if (this.isThinking && this.thoughtText) {
+            this.drawThoughtBubble(ctx, centerX, centerY);
         }
-    }
-
-    drawSpeechBubble(ctx, centerX, centerY) {
-        const padding = 8;
-        const arrowSize = 8;
         
-        // Measure text
-        ctx.font = '12px monospace';
-        const textWidth = ctx.measureText(this.lastMessage).width;
-        const textHeight = 16;
+        // Draw floating text if active
+        if (this.floatingText) {
+            ctx.fillStyle = this.floatingText.color;
+            ctx.font = 'bold 20px "Comic Neue", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(this.floatingText.text, this.floatingText.x, this.floatingText.y);
+        }
         
-        // Calculate bubble size
-        const bubbleWidth = textWidth + padding * 2;
-        const bubbleHeight = textHeight + padding * 2;
-        const bubbleX = centerX - bubbleWidth / 2;
-        const bubbleY = centerY - bubbleHeight - 10;
-        
-        // Draw bubble
+        // Draw name tag
         ctx.fillStyle = '#fff';
         ctx.strokeStyle = '#000';
         ctx.lineWidth = 2;
+        const nameWidth = ctx.measureText(this.name).width + 20;
+        const nameX = centerX - nameWidth / 2;
+        const nameY = centerY + 45;
         
-        // Bubble body
+        // Name tag background
+        ctx.fillRect(nameX - 5, nameY - 15, nameWidth, 20);
+        ctx.strokeRect(nameX - 5, nameY - 15, nameWidth, 20);
+        
+        // Name text
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 12px "Comic Neue", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(this.name, centerX, nameY + 3);
+    }
+    
+    drawAccessories(ctx, centerX, centerY) {
+        if (this.accessory === 'antenna') {
+            // Alien antenna
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(centerX - 15, centerY - 55);
+            ctx.lineTo(centerX - 25, centerY - 75);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX + 15, centerY - 55);
+            ctx.lineTo(centerX + 25, centerY - 75);
+            ctx.stroke();
+            
+            ctx.fillStyle = '#ff0000';
+            ctx.beginPath();
+            ctx.arc(centerX - 25, centerY - 75, 5, 0, Math.PI * 2);
+            ctx.arc(centerX + 25, centerY - 75, 5, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (this.accessory === 'bow') {
+            // Sidekick bow
+            ctx.fillStyle = '#00ff00';
+            ctx.beginPath();
+            ctx.ellipse(centerX - 30, centerY, 10, 5, -Math.PI / 4, 0, Math.PI * 2);
+            ctx.ellipse(centerX + 30, centerY, 10, 5, Math.PI / 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#00cc00';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY - 10, 8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    
+    drawEyes(ctx, centerX, centerY) {
+        ctx.fillStyle = '#000';
+        
+        if (this.blinkState > 0) {
+            // Eyes closed (drawing)
+            const blinkY = centerY - 38;
+            const eyeOffset = 12;
+            
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(centerX - eyeOffset - 8, blinkY);
+            ctx.lineTo(centerX - eyeOffset + 8, blinkY);
+            ctx.moveTo(centerX + eyeOffset - 8, blinkY);
+            ctx.lineTo(centerX + eyeOffset + 8, blinkY);
+            ctx.stroke();
+        } else {
+            // Eyes open
+            const eyeY = centerY - 38;
+            const eyeOffset = 12;
+            const eyeWidth = 6;
+            const eyeHeight = 8;
+            
+            // Draw left eye
+            ctx.beginPath();
+            ctx.ellipse(centerX - eyeOffset, eyeY, eyeWidth, eyeHeight, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw right eye
+            ctx.beginPath();
+            ctx.ellipse(centerX + eyeOffset, eyeY, eyeWidth, eyeHeight, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw pupils (look at target)
+            const pupilOffset = 3;
+            const targetX = this.targetX;
+            const targetY = this.targetY;
+            const angle = Math.atan2(targetY - centerY, targetX - centerX);
+            const dx = Math.cos(angle) * pupilOffset;
+            const dy = Math.sin(angle) * pupilOffset;
+            
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(centerX - eyeOffset + dx, eyeY + dy, 2, 0, Math.PI * 2);
+            ctx.arc(centerX + eyeOffset + dx, eyeY + dy, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    
+    drawMouth(ctx, centerX, centerY) {
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.fillStyle = '#ffcccc';
+        
+        const mouthY = centerY - 15;
+        
+        switch (this.expression) {
+            case 'happy':
+                // Happy smile
+                ctx.beginPath();
+                ctx.arc(centerX, mouthY + 5, 10, 0, Math.PI, false);
+                ctx.stroke();
+                break;
+                
+            case 'shocked':
+                // Open mouth
+                ctx.beginPath();
+                ctx.ellipse(centerX, mouthY + 5, 5, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                break;
+                
+            case 'angry':
+                // Angry scowl (downward)
+                ctx.beginPath();
+                ctx.arc(centerX, mouthY + 5, 10, Math.PI, 0, false);
+                ctx.stroke();
+                break;
+                
+            case 'love':
+                // Heart-shaped mouth
+                ctx.fillStyle = '#ff6b81';
+                ctx.beginPath();
+                const heartSize = 5;
+                const heartX = centerX;
+                const heartY = mouthY + 5;
+                
+                ctx.moveTo(heartX, heartY + heartSize / 2);
+                ctx.bezierCurveTo(
+                    heartX, heartY, heartX - heartSize, heartY,
+                    heartX - heartSize, heartY - heartSize / 2
+                );
+                ctx.bezierCurveTo(
+                    heartX - heartSize, heartY - heartSize * 1.5,
+                    heartX, heartY - heartSize * 1.5,
+                    heartX, heartY - heartSize * 2
+                );
+                ctx.bezierCurveTo(
+                    heartX, heartY - heartSize * 1.5,
+                    heartX + heartSize, heartY - heartSize * 1.5,
+                    heartX + heartSize, heartY - heartSize / 2
+                );
+                ctx.bezierCurveTo(
+                    heartX + heartSize, heartY, heartX, heartY,
+                    heartX, heartY + heartSize / 2
+                );
+                ctx.fill();
+                break;
+                
+            default: // neutral
+                // Small neutral mouth
+                ctx.beginPath();
+                ctx.moveTo(centerX - 5, mouthY);
+                ctx.lineTo(centerX + 5, mouthY);
+                ctx.stroke();
+                break;
+        }
+    }
+    
+    drawSpeechBubble(ctx, centerX, centerY) {
+        const bubbleWidth = Math.max(120, this.speechText.length * 12);
+        const bubbleHeight = 60;
+        const bubbleX = centerX - bubbleWidth / 2;
+        const bubbleY = centerY - 70;
+        
+        // Bubble background
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        
         ctx.beginPath();
-        ctx.roundRect(bubbleX, bubbleY, bubbleWidth, bubbleHeight, 8);
+        ctx.roundRect(bubbleX, bubbleY, bubbleWidth, bubbleHeight, 15);
         ctx.fill();
         ctx.stroke();
         
-        // Arrow
+        // Speech bubble tail
         ctx.beginPath();
-        ctx.moveTo(centerX, bubbleY + bubbleHeight);
-        ctx.lineTo(centerX - arrowSize, bubbleY + bubbleHeight + arrowSize);
-        ctx.lineTo(centerX + arrowSize, bubbleY + bubbleHeight + arrowSize);
+        ctx.moveTo(centerX - 15, bubbleY + bubbleHeight);
+        ctx.lineTo(centerX + 15, bubbleY + bubbleHeight);
+        ctx.lineTo(centerX, bubbleY + bubbleHeight + 20);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
         
-        // Draw text
+        // Text
         ctx.fillStyle = '#000';
+        ctx.font = 'bold 14px "Comic Neue", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(this.lastMessage, centerX, bubbleY + padding + 12);
+        ctx.textBaseline = 'middle';
+        
+        // Wrap text if needed
+        const words = this.speechText.split(' ');
+        let line = '';
+        let y = bubbleY + bubbleHeight / 2;
+        
+        for (const word of words) {
+            const testLine = line + word + ' ';
+            const testWidth = ctx.measureText(testLine).width;
+            if (testWidth > bubbleWidth - 20 && line !== '') {
+                ctx.fillText(line, centerX, y);
+                line = word + ' ';
+                y += 18;
+            } else {
+                line = testLine;
+            }
+        }
+        if (line) {
+            ctx.fillText(line, centerX, y);
+        }
     }
-
-    moveTowards(targetX, targetY) {
-        this.targetX = targetX;
-        this.targetY = targetY;
-        this.moving = true;
-    }
-
-    say(message) {
-        this.lastMessage = message;
-        this.talking = true;
-        this.talkTimer = 0;
-        this.messageTimer = 180; // Show bubble for 3 seconds (60fps)
-    }
-}
-
-// Create character canvas preview
-function createCharacterPreview(name, color, accessory, expression) {
-    const canvas = document.getElementById('preview-canvas');
-    const ctx = canvas.getContext('2d');
     
-    // Clear canvas
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawThoughtBubble(ctx, centerX, centerY) {
+        const bubbleWidth = Math.max(100, this.thoughtText.length * 10);
+        const bubbleHeight = 50;
+        const bubbleX = centerX - bubbleWidth / 2;
+        const bubbleY = centerY - 90;
+        
+        // Thought bubble (cloud-like)
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        
+        ctx.beginPath();
+        // Main bubble part
+        ctx.ellipse(centerX, bubbleY + 15, 40, 25, 0, 0, Math.PI * 2);
+        // Smaller bubble parts
+        ctx.ellipse(centerX - 30, bubbleY + 10, 20, 15, 0, 0, Math.PI * 2);
+        ctx.ellipse(centerX - 15, bubbleY, 15, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(centerX + 25, bubbleY + 5, 18, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        
+        // Thought bubble tail
+        ctx.beginPath();
+        ctx.moveTo(centerX - 30, bubbleY + 35);
+        ctx.lineTo(centerX - 25, bubbleY + 40);
+        ctx.lineTo(centerX - 20, bubbleY + 30);
+        ctx.fill();
+        ctx.stroke();
+        
+        // Text
+        ctx.fillStyle = '#000';
+        ctx.font = 'italic 12px "Comic Neue", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.thoughtText, centerX - 15, bubbleY + 15);
+    }
     
-    // Draw character at center
-    const pixelScale = 2;
-    const bodyWidth = 32;
-    const bodyHeight = 48;
-    const headSize = 24;
-    const centerX = canvas.width / 2;
-    const centerY = canvas.height / 2 + 10;
-
-    ctx.save();
-    ctx.scale(pixelScale, pixelScale);
-
-    // Draw body
-    ctx.fillStyle = color;
-    ctx.fillRect(centerX - bodyWidth / 2, centerY - bodyHeight / 2, bodyWidth, bodyHeight);
-
-    // Draw head
-    ctx.fillStyle = '#ffdbac';
-    ctx.fillRect(centerX - headSize / 2, centerY - bodyHeight / 2 - headSize, headSize, headSize);
-
-    // Draw eyes
-    const eyeWidth = 4;
-    const eyeHeight = 4;
-    const eyeSpacing = 6;
-    const eyeY = centerY - bodyHeight / 2 - headSize + 6;
+    /**
+     * Check if point is inside character bounds
+     */
+    contains(x, y) {
+        return x >= this.bounds.x && x <= this.bounds.x + this.bounds.width &&
+               y >= this.bounds.y && y <= this.bounds.y + this.bounds.height;
+    }
     
-    ctx.fillStyle = '#000';
-    if (expression === 'happy') {
-        ctx.fillRect(centerX - eyeSpacing / 2 - eyeWidth / 2 + 1, eyeY + 1, eyeWidth - 2, eyeHeight - 2);
-        ctx.fillRect(centerX + eyeSpacing / 2 - eyeWidth / 2 + 1, eyeY + 1, eyeWidth - 2, eyeHeight - 2);
-    } else if (expression === 'surprised') {
-        ctx.fillRect(centerX - eyeSpacing / 2 - eyeWidth / 2, eyeY - 1, eyeWidth, eyeHeight + 2);
-        ctx.fillRect(centerX + eyeSpacing / 2 - eyeWidth / 2, eyeY - 1, eyeWidth, eyeHeight + 2);
-    } else {
-        ctx.fillRect(centerX - eyeSpacing / 2 - eyeWidth / 2, eyeY, eyeWidth, eyeHeight);
-        ctx.fillRect(centerX + eyeSpacing / 2 - eyeWidth / 2, eyeY, eyeWidth, eyeHeight);
+    /**
+     * Serialize character data
+     */
+    serialize() {
+        return {
+            id: this.id,
+            name: this.name,
+            color: this.color,
+            style: this.style,
+            expression: this.expression,
+            x: this.x,
+            y: this.y,
+            targetX: this.targetX,
+            targetY: this.targetY,
+            isMoving: this.isMoving,
+            isSpeaking: this.isSpeaking,
+            speechText: this.speechText
+        };
     }
-
-    // Draw mouth
-    const mouthY = centerY - bodyHeight / 2 - headSize + 14;
-    if (expression === 'happy') {
-        ctx.fillStyle = '#cc8866';
-        ctx.fillRect(centerX - 3, mouthY + 2, 6, 3);
-    } else if (expression === 'surprised') {
-        ctx.fillStyle = '#000';
-        ctx.fillRect(centerX - 3, mouthY + 3, 6, 4);
-    } else if (expression === 'angry') {
-        ctx.fillStyle = '#000';
-        ctx.fillRect(centerX - 4, mouthY + 6, 8, 1);
-    } else if (expression === 'tongue') {
-        ctx.fillStyle = '#cc8866';
-        ctx.fillRect(centerX - 3, mouthY + 2, 6, 2);
-        ctx.fillStyle = '#ff6666';
-        ctx.fillRect(centerX - 1, mouthY + 4, 2, 2);
-    } else {
-        ctx.fillStyle = '#000';
-        ctx.fillRect(centerX - 2, mouthY + 4, 4, 1);
+    
+    /**
+     * Create character from serialized data
+     */
+    static deserialize(data) {
+        const char = new ComicCharacter(
+            data.id,
+            data.name,
+            data.color,
+            data.style,
+            data.expression
+        );
+        char.x = data.x;
+        char.y = data.y;
+        char.targetX = data.targetX;
+        char.targetY = data.targetY;
+        char.isMoving = data.isMoving || false;
+        char.isSpeaking = data.isSpeaking || false;
+        char.speechText = data.speechText || '';
+        return char;
     }
-
-    // Draw accessory
-    ctx.fillStyle = '#333';
-    if (accessory === 'glasses') {
-        ctx.fillRect(centerX - 7, eyeY - 2, 6, 5);
-        ctx.fillRect(centerX + 1, eyeY - 2, 6, 5);
-        ctx.fillRect(centerX - 1, eyeY - 1, 2, 1);
-    } else if (accessory === 'hat') {
-        ctx.fillStyle = '#8b4513';
-        ctx.fillRect(centerX - 8, eyeY - 10, 16, 3);
-        ctx.fillRect(centerX - 5, eyeY - 16, 10, 6);
-    } else if (accessory === 'bow') {
-        ctx.fillStyle = '#ff69b4';
-        ctx.fillRect(centerX - 6, eyeY - 10, 4, 8);
-        ctx.fillRect(centerX - 8, eyeY - 8, 2, 4);
-        ctx.fillRect(centerX + 6, eyeY - 8, 2, 4);
-        ctx.fillRect(centerX - 2, eyeY - 12, 4, 2);
-    } else if (accessory === 'mask') {
-        ctx.fillStyle = '#000';
-        ctx.fillRect(centerX - 6, mouthY - 10, 12, 4);
-        ctx.fillRect(centerX - 1, mouthY - 10, 2, 5);
-    }
-
-    ctx.restore();
-
-    // Draw name below character
-    ctx.fillStyle = '#000';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(name, centerX / pixelScale, centerY / pixelScale + bodyHeight / pixelScale + 12);
-}
-
-// Generate character from localStorage or create new
-function getSavedCharacter() {
-    const saved = localStorage.getItem('comicChatCharacter');
-    if (saved) {
-        return JSON.parse(saved);
-    }
-    return null;
-}
-
-// Save character settings
-function saveCharacter(name, color, accessory, expression) {
-    const character = {
-        name: name,
-        color: color,
-        accessory: accessory,
-        expression: expression
-    };
-    localStorage.setItem('comicChatCharacter', JSON.stringify(character));
-    return character;
-}
-
-// Initialize from saved character
-function initializeCharacter() {
-    const saved = getSavedCharacter();
-    if (saved) {
-        document.getElementById('username').value = saved.name;
-        document.getElementById('body-color').value = saved.color;
-        selectAccessory(saved.accessory);
-        selectExpression(saved.expression);
-        return saved;
-    }
-    return null;
-}
-
-function selectAccessory(accessory) {
-    document.querySelectorAll('.accessory-btn').forEach(btn => {
-        btn.classList.toggle('selected', btn.dataset.style === accessory);
-    });
-}
-
-function selectExpression(expression) {
-    document.querySelectorAll('.expression-btn').forEach(btn => {
-        btn.classList.toggle('selected', btn.dataset.expression === expression);
-    });
 }

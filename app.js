@@ -1,386 +1,573 @@
-// Main Application Logic for Comic Chat
+/**
+ * Comic Chat Application
+ * Manages the entire application flow, character creation, and chat system
+ */
+
 class ComicChatApp {
     constructor() {
-        this.characters = new Map();
         this.localCharacter = null;
-        this.currentChatName = '';
+        this.remoteCharacters = new Map();
         this.canvas = null;
         this.ctx = null;
-        this.animationId = null;
-        this.mouseX = 0;
-        this.mouseY = 0;
-        this.isMouseDown = false;
-        this.lastInteractionTime = 0;
-        this.speechBubbleTimer = 0;
+        this.lastTime = 0;
+        this.userId = this.generateUserId();
         
-        this.initializeElements();
-        this.setupEventListeners();
+        // UI Elements
+        this.creationScreen = null;
+        this.chatScreen = null;
+        this.usernameInput = null;
+        this.bodyColorPicker = null;
+        this.previewCanvas = null;
+        this.previewCtx = null;
+        this.gameCanvas = null;
+        this.chatMessages = null;
+        this.chatInput = null;
+        this.usersOnlineList = null;
         
-        // Initialize from saved character if exists
-        const saved = getSavedCharacter();
-        if (saved) {
-            this.updatePreviewFromSaved(saved);
-        }
+        // Initialize
+        this.init();
     }
-
-    initializeElements() {
+    
+    init() {
+        // Get DOM elements
         this.creationScreen = document.getElementById('creation-screen');
         this.chatScreen = document.getElementById('chat-screen');
         this.usernameInput = document.getElementById('username');
-        this.bodyColorInput = document.getElementById('body-color');
+        this.bodyColorPicker = document.getElementById('body-color');
         this.previewCanvas = document.getElementById('preview-canvas');
-        this.enterButton = document.getElementById('enter-chat');
-        this.leaveButton = document.getElementById('leave-chat');
-        this.chatInput = document.getElementById('chat-input');
-        this.sendButton = document.getElementById('send-btn');
-        this.chatMessages = document.getElementById('chat-messages');
+        this.previewCtx = this.previewCanvas.getContext('2d');
         this.gameCanvas = document.getElementById('game-canvas');
-        
         this.ctx = this.gameCanvas.getContext('2d');
-    }
-
-    setupEventListeners() {
-        // Character creation event listeners
-        this.usernameInput.addEventListener('input', () => this.updatePreview());
-        this.bodyColorInput.addEventListener('input', () => this.updatePreview());
+        this.chatMessages = document.getElementById('chat-messages');
+        this.chatInput = document.getElementById('chat-input');
+        this.usersOnlineList = document.getElementById('users-online');
         
-        document.querySelectorAll('.accessory-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                document.querySelectorAll('.accessory-btn').forEach(b => b.classList.remove('selected'));
-                e.target.classList.add('selected');
+        // Event Listeners
+        this.setupEventListeners();
+        
+        // Load saved character or create default
+        this.loadSavedCharacter();
+        
+        // Start animation loop
+        this.lastTime = performance.now();
+        requestAnimationFrame((time) => this.gameLoop(time));
+    }
+    
+    setupEventListeners() {
+        // Color picker changes
+        this.bodyColorPicker.addEventListener('input', () => {
+            if (this.localCharacter) {
+                this.localCharacter.color = this.bodyColorPicker.value;
+            }
+            this.updatePreview();
+        });
+        
+        // Color swatches
+        document.querySelectorAll('.color-swatch').forEach(swatch => {
+            swatch.addEventListener('click', (e) => {
+                this.bodyColorPicker.value = e.target.dataset.color;
+                if (this.localCharacter) {
+                    this.localCharacter.color = e.target.dataset.color;
+                }
                 this.updatePreview();
             });
         });
         
+        // Style buttons
+        document.querySelectorAll('.style-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('selected'));
+                e.target.classList.add('selected');
+                if (this.localCharacter) {
+                    this.localCharacter.style = e.target.dataset.style;
+                    this.localCharacter.accessory = this.localCharacter.getStyleAccessory(e.target.dataset.style);
+                }
+                this.updatePreview();
+            });
+        });
+        
+        // Expression buttons
         document.querySelectorAll('.expression-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 document.querySelectorAll('.expression-btn').forEach(b => b.classList.remove('selected'));
                 e.target.classList.add('selected');
+                if (this.localCharacter) {
+                    this.localCharacter.expression = e.target.dataset.expression;
+                }
                 this.updatePreview();
             });
         });
         
-        this.enterButton.addEventListener('click', () => this.enterChat());
+        // Enter chat button
+        document.getElementById('enter-chat').addEventListener('click', () => this.enterChat());
         
-        // Chat event listeners
-        this.leaveButton.addEventListener('click', () => this.leaveChat());
+        // Leave button
+        document.getElementById('leave-chat').addEventListener('click', () => this.leaveChat());
         
-        this.sendButton.addEventListener('click', () => this.sendMessage());
+        // Send button
+        document.getElementById('send-btn').addEventListener('click', () => this.sendMessage());
+        
+        // Chat input Enter key
         this.chatInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') {
                 this.sendMessage();
             }
         });
         
-        // Mouse interactions with game canvas
-        this.gameCanvas.addEventListener('mousemove', (e) => {
-            const rect = this.gameCanvas.getBoundingClientRect();
-            this.mouseX = e.clientX - rect.left;
-            this.mouseY = e.clientY - rect.top;
-            
-            if (this.isMouseDown) {
-                this.moveLocalCharacter(this.mouseX, this.mouseY);
+        // Click on game canvas to move
+        this.gameCanvas.addEventListener('mousedown', (e) => {
+            if (this.localCharacter) {
+                const rect = this.gameCanvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // Snap to grid for comic feel
+                const gridSize = 40;
+                const snapX = Math.round(x / gridSize) * gridSize;
+                const snapY = Math.round(y / gridSize) * gridSize;
+                
+                this.localCharacter.moveTo(snapX, snapY);
+                this.playSound('move');
             }
         });
         
-        this.gameCanvas.addEventListener('mousedown', () => {
-            this.isMouseDown = true;
-            this.moveLocalCharacter(this.mouseX, this.mouseY);
-        });
-        
-        this.gameCanvas.addEventListener('mouseup', () => {
-            this.isMouseDown = false;
-        });
-        
-        this.gameCanvas.addEventListener('click', () => {
-            if (!this.isMouseDown) {
-                // Click to move
-                this.moveLocalCharacter(this.mouseX, this.mouseY);
+        // LocalStorage events for cross-tab sync
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'comicChat') {
+                this.handleRemoteUpdate(JSON.parse(e.newValue));
             }
         });
         
-        this.gameCanvas.addEventListener('mouseleave', () => {
-            this.isMouseDown = false;
+        // Message events for cross-tab sync
+        window.addEventListener('message', (e) => {
+            if (e.source === window && e.data && e.data.type === 'comicChatUpdate') {
+                this.handleRemoteUpdate(e.data.payload);
+            }
+        });
+        
+        // Page visibility for broadcast
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                this.broadcastState();
+            }
         });
     }
-
-    updatePreview() {
-        const name = this.usernameInput.value.trim() || 'Guest';
-        const color = this.bodyColorInput.value;
-        const accessory = document.querySelector('.accessory-btn.selected')?.dataset.style || 'none';
-        const expression = document.querySelector('.expression-btn.selected')?.dataset.expression || 'normal';
-        
-        createCharacterPreview(name, color, accessory, expression);
+    
+    generateUserId() {
+        // Generate a unique user ID based on page URL and timestamp
+        // This ensures users running the same app instance can find each other
+        const baseUrl = window.location.href.split('?')[0];
+        const timestamp = Date.now();
+        return `${baseUrl}_${timestamp}`;
     }
-
-    updatePreviewFromSaved(saved) {
-        this.usernameInput.value = saved.name;
-        this.bodyColorInput.value = saved.color;
-        selectAccessory(saved.accessory);
-        selectExpression(saved.expression);
+    
+    loadSavedCharacter() {
+        const saved = localStorage.getItem('comicChatCharacter');
+        if (saved) {
+            const data = JSON.parse(saved);
+            this.localCharacter = ComicCharacter.deserialize(data);
+            this.populateForm();
+        } else {
+            this.createDefaultCharacter();
+        }
         this.updatePreview();
     }
-
-    enterChat() {
-        const name = this.usernameInput.value.trim() || 'Guest';
-        const color = this.bodyColorInput.value;
-        const accessory = document.querySelector('.accessory-btn.selected')?.dataset.style || 'none';
-        const expression = document.querySelector('.expression-btn.selected')?.dataset.expression || 'normal';
-        
-        // Create local character
-        this.localCharacter = new Character(name, color, accessory, expression, 400, 300);
-        
-        // Save character settings
-        saveCharacter(name, color, accessory, expression);
-        
-        // Switch screens
-        this.creationScreen.classList.remove('active');
-        setTimeout(() => {
-            this.creationScreen.style.display = 'none';
-            this.chatScreen.style.display = 'flex';
-            this.chatScreen.classList.add('active');
-            
-            // Create remote characters for demo purposes
-            this.createRemoteCharacters();
-            
-            // Start game loop
-            this.lastTime = performance.now();
-            this.gameLoop();
-            
-            // Focus chat input
-            this.chatInput.focus();
-        }, 500);
-        
-        this.addChatMessage('System', `Welcome to Comic Chat, ${name}!`, 'system');
+    
+    createDefaultCharacter() {
+        const colors = ['#ff4757', '#2ed573', '#1e90ff', '#ffa502', '#9b59b6'];
+        const styles = ['hero', 'villain', 'sidekick', 'alien', 'monster'];
+        this.localCharacter = new ComicCharacter(
+            this.userId,
+            'Unknown Hero',
+            colors[Math.floor(Math.random() * colors.length)],
+            styles[Math.floor(Math.random() * styles.length)],
+            'neutral'
+        );
+        this.localCharacter.moveTo(400, 225); // Center of canvas
     }
-
-    createRemoteCharacters() {
-        const remoteNames = ['PixelQueen', 'RetroKing', 'ChromaByte', 'NeonNinja', '8BitHero'];
-        const colors = ['#e74c3c', '#3498db', '#9b59b6', '#2ecc71', '#e67e22'];
-        const accessories = ['glasses', 'hat', 'bow', 'mask', 'none'];
-        const expressions = ['happy', 'normal', 'surprised', 'angry', 'tongue'];
+    
+    populateForm() {
+        if (!this.localCharacter) return;
         
-        remoteNames.forEach((name, index) => {
-            const character = new Character(
-                name,
-                colors[index],
-                accessories[index],
-                expressions[index],
-                Math.random() * 600 + 100,
-                Math.random() * 300 + 50
-            );
-            this.characters.set(name, character);
-            
-            // Make characters move around randomly
-            setTimeout(() => this.makeCharacterMoveRandomly(character), index * 1000);
+        this.usernameInput.value = this.localCharacter.name;
+        this.bodyColorPicker.value = this.localCharacter.color;
+        
+        // Set style
+        document.querySelectorAll('.style-btn').forEach(btn => {
+            if (btn.dataset.style === this.localCharacter.style) {
+                btn.classList.add('selected');
+            } else {
+                btn.classList.remove('selected');
+            }
+        });
+        
+        // Set expression
+        document.querySelectorAll('.expression-btn').forEach(btn => {
+            if (btn.dataset.expression === this.localCharacter.expression) {
+                btn.classList.add('selected');
+            } else {
+                btn.classList.remove('selected');
+            }
         });
     }
-
-    makeCharacterMoveRandomly(character) {
-        if (!this.characters.has(character.name)) return;
+    
+    updatePreview() {
+        if (!this.previewCtx || !this.localCharacter) return;
         
-        const targetX = Math.random() * 600 + 100;
-        const targetY = Math.random() * 300 + 50;
-        character.moveTowards(targetX, targetY);
+        // Clear canvas
+        this.previewCtx.fillStyle = '#fff';
+        this.previewCtx.fillRect(0, 0, 128, 128);
         
-        // Randomly say something
-        if (Math.random() < 0.3) {
-            const phrases = ['Hello there!', 'Nice to see you!', 'I love comic chat!', 'This is retro awesome!', ' Anyone want to chat?'];
-            character.say(phrases[Math.floor(Math.random() * phrases.length)]);
+        // Center and scale for preview
+        this.previewCtx.save();
+        this.previewCtx.translate(64, 64);
+        this.previewCtx.scale(1.2, 1.2);
+        this.localCharacter.draw(this.previewCtx);
+        this.previewCtx.restore();
+    }
+    
+    enterChat() {
+        // Validate name
+        const name = this.usernameInput.value.trim();
+        if (!name) {
+            alert('Please enter a name for your character!');
+            return;
         }
         
-        setTimeout(() => this.makeCharacterMoveRandomly(character), Math.random() * 5000 + 3000);
+        this.localCharacter.name = name;
+        
+        // Save character
+        localStorage.setItem('comicChatCharacter', JSON.stringify(this.localCharacter.serialize()));
+        
+        // Show chat screen
+        this.creationScreen.classList.remove('active');
+        this.chatScreen.classList.add('active');
+        
+        // Broadcast that we've joined
+        this.broadcastState();
+        
+        // Add system message
+        this.addChatMessage('System', 'You entered the comic chat room!', 'system');
+        
+        // Start loading existing users
+        this.loadExistingUsers();
     }
-
-    moveLocalCharacter(targetX, targetY) {
-        if (this.localCharacter) {
-            // Keep character within bounds
-            targetX = Math.max(50, Math.min(750, targetX));
-            targetY = Math.max(50, Math.min(400, targetY));
-            this.localCharacter.moveTowards(targetX, targetY);
-        }
+    
+    leaveChat() {
+        // Remove our character from state
+        localStorage.removeItem('comicChat');
+        
+        // Show creation screen
+        this.chatScreen.classList.remove('active');
+        this.creationScreen.classList.add('active');
+        
+        // Clear remote characters
+        this.remoteCharacters.clear();
     }
-
+    
     sendMessage() {
-        const message = this.chatInput.value.trim();
-        if (!message || !this.localCharacter) return;
+        const text = this.chatInput.value.trim();
+        if (!text || !this.localCharacter) return;
         
-        // Add to local chat
-        this.addChatMessage(this.localCharacter.name, message);
+        // Display our message
+        this.addChatMessage(this.localCharacter.name, text, 'user');
         
-        // Show speech bubble
-        this.localCharacter.say(message);
+        // Show character speaking
+        this.localCharacter.speak(text);
+        this.localCharacter.showFloatingText('💬', '#ff4757');
+        
+        // Broadcast message to other tabs
+        this.broadcastState();
         
         // Clear input
         this.chatInput.value = '';
+        this.chatInput.focus();
         
-        // Simulate remote responses
-        this.simulateRemoteResponses(message);
+        this.playSound('send');
     }
-
-    addChatMessage(name, text, type = 'user') {
+    
+    addChatMessage(username, text, type = 'user') {
         const messageDiv = document.createElement('div');
         messageDiv.className = 'chat-message';
         
-        if (type === 'system') {
-            messageDiv.style.borderLeftColor = '#feca57';
-            messageDiv.style.background = 'rgba(254, 203, 87, 0.1)';
-        }
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'message-content';
         
-        messageDiv.innerHTML = `
-            <div class="name">${type === 'system' ? 'System' : name}:</div>
-            <div class="text">${text}</div>
-        `;
+        const headerDiv = document.createElement('div');
+        headerDiv.className = 'message-header';
+        headerDiv.textContent = username;
+        
+        const bodyDiv = document.createElement('div');
+        bodyDiv.className = 'message-body';
+        bodyDiv.textContent = text;
+        
+        contentDiv.appendChild(headerDiv);
+        contentDiv.appendChild(bodyDiv);
+        messageDiv.appendChild(contentDiv);
         
         this.chatMessages.appendChild(messageDiv);
+        this.scrollToBottom();
+    }
+    
+    scrollToBottom() {
         this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
     }
-
-    simulateRemoteResponses(message) {
-        // Simulate remote users responding to your message
-        setTimeout(() => {
-            const remoteNames = Array.from(this.characters.keys());
-            if (remoteNames.length > 0) {
-                const responder = this.characters.get(remoteNames[Math.floor(Math.random() * remoteNames.length)]);
-                if (responder) {
-                    const responses = ['That\'s cool!', 'I agree!', 'Have a great day!', 'Nice to meet you!', 'Tell me more!'];
-                    responder.say(responses[Math.floor(Math.random() * responses.length)]);
+    
+    loadExistingUsers() {
+        // Get current users from localStorage
+        const users = this.getUsersFromStorage();
+        this.updateUserList(users);
+    }
+    
+    getUsersFromStorage() {
+        // Clean expired entries and get current users
+        const users = new Map();
+        const now = Date.now();
+        const expiration = 30000; // 30 seconds
+        
+        const data = localStorage.getItem('comicChat');
+        if (data) {
+            try {
+                const allData = JSON.parse(data);
+                if (Array.isArray(allData)) {
+                    allData.forEach(item => {
+                        if (now - item.timestamp < expiration && item.id !== this.userId) {
+                            users.set(item.id, item);
+                        }
+                    });
                 }
+            } catch (e) {
+                console.error('Error parsing storage data:', e);
             }
-        }, Math.random() * 2000 + 1000);
-    }
-
-    leaveChat() {
-        // Stop game loop
-        if (this.animationId) {
-            cancelAnimationFrame(this.animationId);
-            this.animationId = null;
         }
+        return users;
+    }
+    
+    broadcastState() {
+        if (!this.localCharacter) return;
         
-        // Clear characters
-        this.characters.clear();
+        const state = {
+            type: 'comicChatUpdate',
+            payload: this.localCharacter.serialize()
+        };
         
-        // Switch screens
-        this.chatScreen.classList.remove('active');
-        setTimeout(() => {
-            this.chatScreen.style.display = 'none';
-            this.creationScreen.style.display = 'flex';
-            this.creationScreen.classList.add('active');
+        // Broadcast to other tabs
+        try {
+            localStorage.setItem('comicChat', JSON.stringify({
+                timestamp: Date.now(),
+                ...this.localCharacter.serialize()
+            }));
             
-            // Clear chat
-            this.chatMessages.innerHTML = '';
-            this.chatInput.value = '';
-        }, 500);
+            // Also use postMessage for immediate cross-tab sync
+            window.postMessage(state, window.location.origin);
+        } catch (e) {
+            console.error('Error broadcasting state:', e);
+        }
     }
-
-    drawBackground() {
-        // Draw floor
-        const gradient = this.ctx.createLinearGradient(0, 350, 0, 450);
-        gradient.addColorStop(0, '#2c3e50');
-        gradient.addColorStop(1, '#1a252f');
+    
+    handleRemoteUpdate(data) {
+        if (!data || !data.id || data.id === this.userId) return;
         
-        this.ctx.fillStyle = gradient;
-        this.ctx.fillRect(0, 350, this.gameCanvas.width, 100);
+        // Check if this is an existing user or new
+        const existing = this.remoteCharacters.get(data.id);
         
-        // Draw floor lines (perspective)
-        this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-        this.ctx.lineWidth = 2;
-        
-        for (let i = 0; i < 10; i++) {
-            this.ctx.beginPath();
-            this.ctx.moveTo(0, 350 + i * 10);
-            this.ctx.lineTo(800, 350 + i * 10);
-            this.ctx.stroke();
+        if (existing) {
+            // Update existing
+            existing.x = data.x;
+            existing.y = data.y;
+            existing.targetX = data.targetX;
+            existing.targetY = data.targetY;
+            existing.isMoving = data.isMoving || false;
+            
+            if (data.isSpeaking) {
+                existing.speak(data.speechText || '');
+                existing.showFloatingText('💬', '#2ed573');
+            }
+        } else {
+            // Add new user
+            const newChar = ComicCharacter.deserialize(data);
+            this.remoteCharacters.set(data.id, newChar);
+            this.updateUserList(this.remoteCharacters);
         }
         
-        // Draw walls
-        const wallGradient = this.ctx.createLinearGradient(0, 0, 0, 350);
-        wallGradient.addColorStop(0, '#34495e');
-        wallGradient.addColorStop(1, '#2c3e50');
-        
-        this.ctx.fillStyle = wallGradient;
-        this.ctx.fillRect(0, 0, this.gameCanvas.width, 350);
-        
-        // Draw window
-        this.ctx.fillStyle = '#85c1e9';
-        this.ctx.fillRect(50, 50, 150, 100);
-        this.ctx.strokeStyle = '#fff';
-        this.ctx.lineWidth = 4;
-        this.ctx.strokeRect(50, 50, 150, 100);
-        
-        // Draw window panes
-        this.ctx.beginPath();
-        this.ctx.moveTo(125, 50);
-        this.ctx.lineTo(125, 150);
-        this.ctx.moveTo(50, 100);
-        this.ctx.lineTo(200, 100);
-        this.ctx.stroke();
-        
-        // Draw door
-        this.ctx.fillStyle = '#8b4513';
-        this.ctx.fillRect(600, 200, 120, 150);
-        this.ctx.fillStyle = '#fff';
-        this.ctx.fillRect(650, 260, 20, 20); // Door knob
+        // If user just spoke and it's not us, show chat message
+        if (data.isSpeaking && !data.id.startsWith(window.location.href.split('?')[0])) {
+            const existingUser = this.remoteCharacters.get(data.id);
+            if (existingUser && existingUser.speechText) {
+                this.addChatMessage(existingUser.name, existingUser.speechText);
+                existingUser.showFloatingText('💬', '#1e90ff');
+            }
+        }
     }
-
-    gameLoop(currentTime = performance.now()) {
-        // Calculate delta time
-        const deltaTime = (currentTime - this.lastTime) / 1000;
+    
+    updateUserList(users) {
+        // Update the user count
+        const count = users.size + 1; // +1 for local user
+        document.getElementById('user-count').textContent = count;
+        
+        // Clear and rebuild list
+        this.usersOnlineList.innerHTML = '';
+        
+        // Add local user
+        if (this.localCharacter) {
+            this.addUserToListItem(this.localCharacter.name, '#2ed573');
+        }
+        
+        // Add remote users
+        users.forEach(user => {
+            this.addUserToListItem(user.name, '#1e90ff');
+        });
+    }
+    
+    addUserToListItem(name, color) {
+        const li = document.createElement('li');
+        li.className = 'user-list-item';
+        li.innerHTML = `<span style="color:${color}">👤</span> ${name}`;
+        this.usersOnlineList.appendChild(li);
+    }
+    
+    gameLoop(currentTime) {
+        const deltaTime = currentTime - this.lastTime;
         this.lastTime = currentTime;
         
-        // Update characters
+        // Update all characters
         if (this.localCharacter) {
-            this.localCharacter.update();
+            this.localCharacter.update(deltaTime);
         }
         
-        this.characters.forEach(character => {
-            character.update();
+        this.remoteCharacters.forEach(char => {
+            char.update(deltaTime);
         });
+        
+        // Draw everything
+        this.drawGame();
+        
+        requestAnimationFrame((time) => this.gameLoop(time));
+    }
+    
+    drawGame() {
+        if (!this.ctx || !this.gameCanvas) return;
         
         // Clear canvas
         this.ctx.clearRect(0, 0, this.gameCanvas.width, this.gameCanvas.height);
         
-        // Draw background
-        this.drawBackground();
+        // Draw floor/grid
+        this.drawGrid();
         
-        // Draw characters
-        // Sort by Y position for proper depth sorting
-        const allCharacters = this.characters.size > 0 
-            ? [this.localCharacter, ...Array.from(this.characters.values())] 
-            : [this.localCharacter];
-        
-        allCharacters.sort((a, b) => a.y - b.y);
-        
-        allCharacters.forEach(character => {
-            character.draw(this.ctx);
+        // Draw remote characters
+        this.remoteCharacters.forEach(char => {
+            char.draw(this.ctx);
         });
         
-        // Draw cursor marker
-        if (!this.isMouseDown && this.localCharacter) {
-            this.ctx.strokeStyle = '#feca57';
-            this.ctx.lineWidth = 2;
+        // Draw local character last (on top)
+        if (this.localCharacter) {
+            this.localCharacter.draw(this.ctx);
+        }
+    }
+    
+    drawGrid() {
+        if (!this.ctx) return;
+        
+        const width = this.gameCanvas.width;
+        const height = this.gameCanvas.height;
+        const gridSize = 40;
+        
+        // Draw comic-style floor
+        const gradient = this.ctx.createLinearGradient(0, 0, 0, height);
+        gradient.addColorStop(0, '#f0f8ff');
+        gradient.addColorStop(1, '#e0f7fa');
+        
+        this.ctx.fillStyle = gradient;
+        this.ctx.fillRect(0, 0, width, height);
+        
+        // Draw grid lines
+        this.ctx.strokeStyle = '#a0c4ff';
+        this.ctx.lineWidth = 2;
+        
+        // Vertical lines
+        for (let x = 0; x <= width; x += gridSize) {
             this.ctx.beginPath();
-            this.ctx.arc(this.mouseX, this.mouseY, 5, 0, Math.PI * 2);
-            this.ctx.stroke();
-            
-            this.ctx.beginPath();
-            this.ctx.moveTo(this.mouseX - 10, this.mouseY);
-            this.ctx.lineTo(this.mouseX + 10, this.mouseY);
-            this.ctx.moveTo(this.mouseX, this.mouseY - 10);
-            this.ctx.lineTo(this.mouseX, this.mouseY + 10);
+            this.ctx.moveTo(x, 0);
+            this.ctx.lineTo(x, height);
             this.ctx.stroke();
         }
         
-        this.animationId = requestAnimationFrame((time) => this.gameLoop(time));
+        // Horizontal lines
+        for (let y = 0; y <= height; y += gridSize) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(0, y);
+            this.ctx.lineTo(width, y);
+            this.ctx.stroke();
+        }
+        
+        // Add comic-style panel borders
+        this.ctx.strokeStyle = '#000';
+        this.ctx.lineWidth = 4;
+        this.ctx.strokeRect(5, 5, width - 10, height - 10);
+    }
+    
+    playSound(type) {
+        // Simple audio feedback
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            if (type === 'move') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(200, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.1);
+            } else if (type === 'send') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.15);
+            }
+        } catch (e) {
+            // Audio not supported or blocked
+        }
+    }
+    
+    /**
+     * Create a new tab and connect to it for real-time chat
+     */
+    createChatTab() {
+        const url = `${window.location.href}${window.location.search ? '&' : '?'}chatTab=${this.userId}`;
+        window.open(url, '_blank');
     }
 }
 
-// Initialize app when DOM is ready
+// Initialize the app when DOM is ready
 let app;
 
 document.addEventListener('DOMContentLoaded', () => {
     app = new ComicChatApp();
+    
+    // Check if we're in a chat tab
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('chatTab')) {
+        app.createDefaultCharacter();
+        app.localCharacter.name = 'Chat User ' + Math.floor(Math.random() * 1000);
+        app.enterChat();
+    }
 });
 
-// Expose for testing
-window.ComicChatApp = ComicChatApp;
+// Handle window close
+window.addEventListener('beforeunload', () => {
+    if (app && app.localCharacter) {
+        localStorage.removeItem('comicChat');
+    }
+});
