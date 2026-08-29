@@ -337,9 +337,25 @@ class ComicCharacter {
     }
     
     drawAccessories(ctx, centerX, centerY) {
+        // Draw bow accessory
+        if (this.accessory === 'bow') {
+            // Sidekick bow
+            ctx.fillStyle = '#ff6b81';
+            ctx.beginPath();
+            ctx.ellipse(centerX - 28, centerY - 15, 10, 5, -Math.PI / 4, 0, Math.PI * 2);
+            ctx.ellipse(centerX + 28, centerY - 15, 10, 5, Math.PI / 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#ff4757';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY - 20, 8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // Draw antenna accessory
         if (this.accessory === 'antenna') {
             // Alien antenna
-            ctx.strokeStyle = '#000';
+            ctx.strokeStyle = '#fff';
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.moveTo(centerX - 15, centerY - 55);
@@ -356,18 +372,15 @@ class ComicCharacter {
             ctx.arc(centerX - 25, centerY - 75, 5, 0, Math.PI * 2);
             ctx.arc(centerX + 25, centerY - 75, 5, 0, Math.PI * 2);
             ctx.fill();
-        } else if (this.accessory === 'bow') {
-            // Sidekick bow
-            ctx.fillStyle = '#00ff00';
-            ctx.beginPath();
-            ctx.ellipse(centerX - 30, centerY, 10, 5, -Math.PI / 4, 0, Math.PI * 2);
-            ctx.ellipse(centerX + 30, centerY, 10, 5, Math.PI / 4, 0, Math.PI * 2);
-            ctx.fill();
             
-            ctx.fillStyle = '#00cc00';
+            // Antenna glow
+            ctx.fillStyle = '#ff6b81';
+            ctx.globalAlpha = 0.6;
             ctx.beginPath();
-            ctx.arc(centerX, centerY - 10, 8, 0, Math.PI * 2);
+            ctx.arc(centerX - 25, centerY - 75, 8, 0, Math.PI * 2);
+            ctx.arc(centerX + 25, centerY - 75, 8, 0, Math.PI * 2);
             ctx.fill();
+            ctx.globalAlpha = 1.0;
         }
     }
     
@@ -493,7 +506,7 @@ class ComicCharacter {
         const bubbleWidth = Math.max(120, this.speechText.length * 12);
         const bubbleHeight = 60;
         const bubbleX = centerX - bubbleWidth / 2;
-        const bubbleY = centerY - 70;
+        const bubbleY = centerY - 110;
         
         // Bubble background
         ctx.fillStyle = '#fff';
@@ -545,7 +558,7 @@ class ComicCharacter {
         const bubbleWidth = Math.max(100, this.thoughtText.length * 10);
         const bubbleHeight = 50;
         const bubbleX = centerX - bubbleWidth / 2;
-        const bubbleY = centerY - 90;
+        const bubbleY = centerY - 130;
         
         // Thought bubble (cloud-like)
         ctx.fillStyle = '#fff';
