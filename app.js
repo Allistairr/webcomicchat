@@ -48,9 +48,14 @@ class ComicChatApp {
         // Load saved character or create default
         this.loadSavedCharacter();
         
-        // Start animation loop
-        this.lastTime = performance.now();
-        requestAnimationFrame((time) => this.gameLoop(time));
+        // Start animation loop only on non-desktop devices or if user explicitly interacted
+        const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        
+        if (isMobile || isTouchDevice) {
+            this.lastTime = performance.now();
+            requestAnimationFrame((time) => this.gameLoop(time));
+        }
     }
     
     setupEventListeners() {
