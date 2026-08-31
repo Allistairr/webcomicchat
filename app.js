@@ -225,9 +225,12 @@ class ComicChatApp {
         
         // Center and scale for preview
         this.previewCtx.save();
-        this.previewCtx.translate(64, 64);
-        this.previewCtx.scale(1.2, 1.2);
-        this.localCharacter.draw(this.previewCtx);
+        this.previewCtx.translate(64, 64); // Center of 128x128 canvas
+        this.previewCtx.scale(0.8, 0.8); // Scale down to fit
+        
+        // Draw character at center (0,0 in transformed coords)
+        this.localCharacter.draw(this.previewCtx, 0, 0, 1);
+        
         this.previewCtx.restore();
     }
     

@@ -3,9 +3,7 @@
  * Procedurally generated cartoon/vector characters with expressions
  */
 
-import { interpolateColor } from './utils.js';
-
-export class ComicCharacter {
+class ComicCharacter {
     constructor(id, name, color, style = 'hero', expression = 'neutral', x = 0, y = 0) {
         this.id = id;
         this.name = name;
@@ -147,11 +145,14 @@ export class ComicCharacter {
         }
     }
     
-    draw(ctx) {
-        const centerX = this.x;
-        const centerY = this.y;
-        const scale = this.scale;
-        
+    /**
+     * Draw character on canvas
+     * @param {CanvasRenderingContext2D} ctx - The canvas context
+     * @param {number} centerX - X center position for character
+     * @param {number} centerY - Y center position for character
+     * @param {number} scale - Scale factor for drawing
+     */
+    draw(ctx, centerX = 0, centerY = 0, scale = 1) {
         // Save context for scaling
         ctx.save();
         ctx.translate(centerX, centerY);
@@ -163,31 +164,28 @@ export class ComicCharacter {
         ctx.ellipse(0, 35, 25, 8, 0, 0, Math.PI * 2);
         ctx.fill();
         
-        // Reset to draw body parts
-        ctx.translate(-centerX, -centerY);
-        
         // Draw body based on style
-        this.drawBody(ctx, centerX, centerY);
+        this.drawBody(ctx, 0, 0);
         
         // Draw accessories
-        this.drawAccessories(ctx, centerX, centerY);
+        this.drawAccessories(ctx, 0, 0);
         
         // Draw head
-        this.drawHead(ctx, centerX, centerY);
+        this.drawHead(ctx, 0, 0);
         
         // Draw name tag if name exists
         if (this.name) {
-            this.drawNameTag(ctx, centerX, centerY);
+            this.drawNameTag(ctx, 0, 0);
         }
         
         // Draw speech bubble if speaking
         if (this.isSpeaking && this.speechText) {
-            this.drawSpeechBubble(ctx, centerX, centerY);
+            this.drawSpeechBubble(ctx, 0, 0);
         }
         
         // Draw thought bubble if thinking
         if (this.isThinking && this.thoughtText) {
-            this.drawThoughtBubble(ctx, centerX, centerY);
+            this.drawThoughtBubble(ctx, 0, 0);
         }
         
         // Draw floating texts
