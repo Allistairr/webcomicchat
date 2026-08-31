@@ -259,7 +259,8 @@ class ComicChatApp {
     }
     
     leaveChat() {
-        // Remove our character from state
+        // Remove our character from storage
+        localStorage.removeItem('comicChatCharacter');
         localStorage.removeItem('comicChat');
         
         // Show creation screen
@@ -351,20 +352,38 @@ class ComicChatApp {
     broadcastState() {
         if (!this.localCharacter) return;
         
-        const state = {
-            type: 'comicChatUpdate',
-            payload: this.localCharacter.serialize()
+        // Get existing users from storage
+        const existingUsers = [];
+        try {
+            const data = localStorage.getItem('comicChat');
+            if (data) {
+                const parsed = JSON.parse(data);
+                if (Array.isArray(parsed)) {
+                    // Filter out our own user and expired entries
+                    const now = Date.now();
+                    existingUsers.push(...parsed.filter(item => 
+                        item.id !== this.userId && 
+                        (now - item.timestamp) < 30000
+                    ));
+                }
+            }
+        } catch (e) {
+            // Ignore parsing errors
+        }
+        
+        // Add current user's data
+        const userData = {
+            id: this.userId,
+            timestamp: Date.now(),
+            ...this.localCharacter.serialize()
         };
+        
+        const allData = [...existingUsers, userData];
         
         // Broadcast to other tabs
         try {
-            localStorage.setItem('comicChat', JSON.stringify({
-                timestamp: Date.now(),
-                ...this.localCharacter.serialize()
-            }));
-            
-            // Also use postMessage for immediate cross-tab sync
-            window.postMessage(state, window.location.origin);
+            localStorage.setItem('comicChat', JSON.stringify(allData));
+            window.postMessage({ type: 'comicChatUpdate', payload: userData }, window.location.origin);
         } catch (e) {
             console.error('Error broadcasting state:', e);
         }

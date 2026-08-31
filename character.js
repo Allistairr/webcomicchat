@@ -2,6 +2,7 @@
  * Comic Chat Character Class
  * Procedurally generated cartoon/vector characters with expressions
  */
+
 import { interpolateColor } from './utils.js';
 
 export class ComicCharacter {
@@ -26,6 +27,8 @@ export class ComicCharacter {
         this.scale = 1;
         this.expressionAnimation = 0;
         this.blinkTimer = 0;
+        this.accessory = this.getStyleAccessory(style);
+        this.floatingTexts = [];
         
         // Bounds for collision detection
         this.bounds = {
@@ -34,6 +37,25 @@ export class ComicCharacter {
             width: 60,
             height: 120
         };
+    }
+    
+    getStyleAccessory(style) {
+        switch (style) {
+            case 'hero':
+                return 'cape';
+            case 'villain':
+                return 'horns';
+            case 'sidekick':
+                return 'bow';
+            case 'alien':
+                return 'antenna';
+            case 'monster':
+                return 'none';
+            case 'heroine':
+                return 'bow';
+            default:
+                return 'none';
+        }
     }
     
     update(deltaTime) {
@@ -69,6 +91,9 @@ export class ComicCharacter {
         } else {
             this.expressionAnimation = 0;
         }
+        
+        // Update floating texts
+        this.updateFloatingTexts(deltaTime);
     }
     
     moveTo(x, y) {
@@ -96,6 +121,30 @@ export class ComicCharacter {
             this.isThinking = false;
             this.thoughtText = '';
         }, 4000);
+    }
+    
+    showFloatingText(text, color = '#000') {
+        this.floatingTexts.push({
+            text: text,
+            color: color,
+            x: this.x,
+            y: this.y - 80,
+            life: 1.0,
+            offsetY: 0
+        });
+    }
+    
+    updateFloatingTexts(deltaTime) {
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = this.floatingTexts[i];
+            ft.life -= deltaTime * 0.002;
+            ft.offsetY -= deltaTime * 0.1;
+            ft.y += ft.offsetY;
+            
+            if (ft.life <= 0) {
+                this.floatingTexts.splice(i, 1);
+            }
+        }
     }
     
     draw(ctx) {
@@ -141,7 +190,24 @@ export class ComicCharacter {
             this.drawThoughtBubble(ctx, centerX, centerY);
         }
         
+        // Draw floating texts
+        this.drawFloatingTexts(ctx);
+        
         ctx.restore();
+    }
+    
+    drawFloatingTexts(ctx) {
+        for (const ft of this.floatingTexts) {
+            ctx.save();
+            ctx.translate(ft.x, ft.y);
+            ctx.globalAlpha = Math.max(0, ft.life);
+            ctx.fillStyle = ft.color;
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(ft.text, 0, 0);
+            ctx.restore();
+        }
     }
     
     drawBody(ctx, centerX, centerY) {
@@ -286,6 +352,19 @@ export class ComicCharacter {
                 ctx.lineTo(centerX - 25 + i * 12, centerY + 50);
                 ctx.stroke();
             }
+        } else if (this.accessory === 'horns') {
+            // Horns
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.moveTo(centerX - 20, centerY - 70);
+            ctx.lineTo(centerX - 28, centerY - 90);
+            ctx.lineTo(centerX - 12, centerY - 80);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(centerX + 20, centerY - 70);
+            ctx.lineTo(centerX + 28, centerY - 90);
+            ctx.lineTo(centerX + 12, centerY - 80);
+            ctx.fill();
         }
     }
     
@@ -587,7 +666,7 @@ export class ComicCharacter {
                 }
                 for (let i = 0; i < 8; i++) {
                     const angle = (Math.PI * i) / 7;
-                    const spikeHeight = 20 + (i % 2) * 3; // Slight variation but not animated
+                    const spikeHeight = 20 + (i % 2) * 3;
                     ctx.lineTo(centerX + Math.cos(angle) * 28, centerY - 55 - spikeHeight);
                 }
                 ctx.closePath();
@@ -598,6 +677,7 @@ export class ComicCharacter {
                 // Bowl cut
                 ctx.beginPath();
                 ctx.arc(centerX, centerY - 45, 32, Math.PI, 0);
+                ctx.arc(centerX, centerY - 45, 32, 0, Math.PI);
                 ctx.lineTo(centerX + 32, centerY - 35);
                 ctx.lineTo(centerX - 32, centerY - 35);
                 ctx.closePath();
