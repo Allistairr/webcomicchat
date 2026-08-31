@@ -1,212 +1,131 @@
 /* Comic Chat - Comic Book Style CSS */
-@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap');
-
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
-:root {
-    --comic-border-color: #000;
-    --comic-border-width: 3px;
-    --comic-shadow: 4px 4px 0 rgba(0,0,0,0.2);
-    --comic-bg-light: #fff;
-    --comic-bg-dark: #f0f0f0;
-    --comic-primary: #ff4757;
-    --comic-secondary: #2ed573;
-    --comic-accent: #ffa502;
-}
-
 body {
-    font-family: 'Comic Neue', 'Comic Sans MS', sans-serif;
+    font-family: 'Comic Sans MS', 'Comic Neue', sans-serif;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     min-height: 100vh;
-    color: #000;
-    overflow-x: hidden;
+    overflow: hidden;
 }
 
 #app {
-    width: 100%;
-    min-height: 100vh;
-    padding: 20px;
+    width: 100vw;
+    height: 100vh;
+    position: relative;
 }
 
-/* Screen transitions */
 .screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     display: none;
     flex-direction: column;
     align-items: center;
-    animation: pageFadeIn 0.6s ease-out;
+    justify-content: center;
 }
 
 .screen.active {
     display: flex;
-    animation: pageFadeIn 0.6s ease-out;
 }
 
-@keyframes pageFadeIn {
-    from {
-        opacity: 0;
-        transform: scale(0.95);
-    }
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
-/* Comic Header */
+/* Header styles */
 .comic-header {
     text-align: center;
-    margin-bottom: 20px;
+    margin-bottom: 30px;
 }
 
 .comic-title {
-    font-family: 'Bangers', cursive;
-    font-size: clamp(3rem, 8vw, 6rem);
-    color: var(--comic-primary);
-    text-shadow: 4px 4px 0 var(--comic-border-color);
+    font-size: 4rem;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 4px 4px 0 #000;
     letter-spacing: 3px;
-    margin-bottom: 10px;
-    animation: comicTitle 2s ease-in-out infinite;
 }
 
-@keyframes comicTitle {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.05); }
-}
-
-.comic-subtitle {
-    font-size: clamp(1rem, 3vw, 1.5rem);
-    color: #666;
-    text-shadow: 2px 2px 0 var(--comic-border-color);
-    font-weight: 700;
-}
-
-/* Comic Panels */
+/* Panel */
 .comic-panel {
-    background: var(--comic-bg-light);
-    border: var(--comic-border-width) solid var(--comic-border-color);
-    border-radius: 15px;
-    padding: clamp(20px, 5vw, 40px);
-    box-shadow: 10px 10px 0 rgba(0,0,0,0.2);
-    width: 100%;
-    max-width: 800px;
+    background: #fff;
+    border: 4px solid #000;
+    border-radius: 10px;
+    padding: 30px;
+    text-align: center;
+    width: 90%;
+    max-width: 600px;
 }
 
 /* Form elements */
 .form-group {
     margin-bottom: 20px;
+    text-align: left;
 }
 
 .comic-label {
     display: block;
-    font-size: clamp(1rem, 3vw, 1.2rem);
-    font-weight: 700;
-    margin-bottom: 10px;
-    font-family: 'Bangers', cursive;
-    color: #000;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #333;
 }
 
 .comic-input {
     width: 100%;
-    padding: clamp(10px, 3vw, 15px);
-    font-size: clamp(1rem, 3vw, 1.2rem);
-    border: var(--comic-border-width) solid var(--comic-border-color);
-    border-radius: 10px;
-    background: var(--comic-bg-light);
-    color: #000;
-    outline: none;
-    font-family: inherit;
-    box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
-    transition: all 0.2s;
+    padding: 10px;
+    font-size: 1rem;
+    border: 2px solid #000;
+    border-radius: 5px;
 }
 
-.comic-input:focus {
-    box-shadow: 6px 6px 0 rgba(0,0,0,0.2);
-}
-
-.comic-color-picker {
-    width: 100%;
-    height: clamp(40px, 8vw, 60px);
-    border: var(--comic-border-width) solid var(--comic-border-color);
-    border-radius: 10px;
-    cursor: pointer;
-    margin-top: 10px;
-}
-
-.color-suggestions {
+.color-options {
     display: flex;
-    gap: 8px;
-    margin-top: 10px;
+    gap: 15px;
+    justify-content: center;
     flex-wrap: wrap;
-    justify-content: center;
 }
 
-.color-swatch {
-    width: clamp(30px, 6vw, 50px);
-    height: clamp(30px, 6vw, 50px);
-    border: 3px solid var(--comic-border-color);
-    border-radius: 50%;
+.color-option {
+    width: 50px;
+    height: 50px;
+    border: 3px solid #000;
+    border-radius: 8px;
     cursor: pointer;
-    transition: transform 0.2s, border-color 0.2s;
-    display: inline-block;
-}
-
-.color-swatch:hover {
-    transform: scale(1.1);
-    border-color: var(--comic-primary);
-}
-
-/* Character preview */
-.character-preview {
-    margin: 20px auto;
-    padding: 20px;
-    background: var(--comic-bg-dark);
-    border: var(--comic-border-width) solid var(--comic-border-color);
-    border-radius: 15px;
+    transition: transform 0.2s;
     display: flex;
-    justify-content: center;
     align-items: center;
-    min-height: clamp(100px, 20vw, 150px);
+    justify-content: center;
+    font-size: 12px;
+    color: #fff;
+    text-shadow: 1px 1px 0 rgba(0,0,0,0.2);
 }
 
-#preview-canvas {
-    background: #fff;
-    image-rendering: pixelated;
-    border-radius: 10px;
-    max-width: 100%;
-    max-height: clamp(100px, 20vw, 150px);
+.color-option:hover {
+    transform: scale(1.1);
+    border-color: #ff4757;
 }
 
 /* Buttons */
 .comic-button {
-    font-size: clamp(1.2rem, 4vw, 2rem);
-    font-weight: 400;
-    border: 4px solid var(--comic-border-color);
-    border-radius: 15px;
-    background: var(--comic-primary);
+    padding: 15px 40px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border: 3px solid #000;
+    border-radius: 8px;
+    background: #ff4757;
     color: #fff;
     cursor: pointer;
-    box-shadow: 6px 6px 0 rgba(0,0,0,0.2);
     transition: all 0.2s;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    padding: clamp(12px, 3vw, 20px) clamp(30px, 8vw, 50px);
 }
 
 .comic-button:hover {
-    transform: translate(-4px, -4px);
-    box-shadow: 10px 10px 0 rgba(0,0,0,0.2);
+    background: #ff6b81;
+    transform: scale(1.05);
 }
 
-.comic-button:active {
-    transform: translate(-2px, -2px);
-    box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
-}
-
-/* Style and expression options */
+/* Style options */
 .style-options {
     display: flex;
     gap: 10px;
@@ -215,221 +134,150 @@ body {
 }
 
 .style-btn {
-    padding: clamp(8px, 2vw, 12px) clamp(15px, 4vw, 20px);
-    font-size: clamp(0.9rem, 2.5vw, 1.1rem);
-    font-weight: 700;
-    border: 3px solid var(--comic-border-color);
+    padding: 10px 20px;
+    font-size: 1rem;
+    font-weight: bold;
+    border: 2px solid #000;
     border-radius: 8px;
-    background: var(--comic-bg-light);
-    color: #000;
+    background: #fff;
     cursor: pointer;
-    box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
     transition: all 0.2s;
-    font-family: inherit;
 }
 
 .style-btn:hover {
-    transform: translate(-3px, -3px);
-    box-shadow: 7px 7px 0 rgba(0,0,0,0.2);
+    transform: scale(1.05);
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
 }
 
 .style-btn.selected {
-    background: var(--comic-primary);
+    background: #ff4757;
     color: #fff;
-    box-shadow: 5px 5px 0 rgba(0,0,0,0.2);
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.2);
 }
 
 /* Chat screen */
+#chat-screen {
+    background: #fff;
+}
+
+.chat-panel {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    height: 90vh;
+    display: flex;
+    flex-direction: column;
+}
+
 .chat-header {
+    background: #333;
+    color: #fff;
+    padding: 15px 30px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: clamp(10px, 3vw, 20px);
-    background: #333;
-    color: #fff;
-    border-bottom: var(--comic-border-width) solid var(--comic-border-color);
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
 }
 
 .chat-header h2 {
-    font-size: clamp(1.5rem, 5vw, 3rem);
-    font-family: 'Bangers', cursive;
-    letter-spacing: 2px;
-}
-
-.chat-controls {
-    display: flex;
-    gap: 15px;
-    align-items: center;
-}
-
-.user-info {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    font-size: 1.5rem;
     font-weight: bold;
+}
+
+.leave-btn {
+    padding: 8px 20px;
+    font-size: 1rem;
+    font-weight: bold;
+    border: 2px solid #000;
+    border-radius: 5px;
+    background: #ff4757;
     color: #fff;
-}
-
-#leave-chat {
-    padding: clamp(8px, 2vw, 15px) clamp(20px, 5vw, 40px);
-    font-size: clamp(0.9rem, 3vw, 1.2rem);
-    font-weight: bold;
-    border: 3px solid #fff;
-    border-radius: 8px;
-    background: #fff;
-    color: #333;
     cursor: pointer;
-    transition: all 0.2s;
-    font-family: inherit;
 }
 
-#leave-chat:hover {
-    background: #f0f0f0;
-}
-
-.chat-container {
+.chat-area {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 200px);
-    width: 100%;
-    max-width: 1400px;
-    margin: 0 auto;
-    border: var(--comic-border-width) solid var(--comic-border-color);
-    border-radius: 15px;
-    box-shadow: 10px 10px 0 rgba(0,0,0,0.2);
-    overflow: hidden;
+    background: #fff;
+    border: 2px solid #000;
+    margin: 20px;
+    border-radius: 10px;
 }
 
 .chat-messages {
     flex: 1;
-    padding: clamp(15px, 3vw, 30px);
+    padding: 20px;
     overflow-y: auto;
-    background: #f9f9f9;
+    background: #f5f5f5;
 }
 
 .welcome-message {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
     text-align: center;
+    padding: 40px;
     color: #666;
 }
 
-.welcome-message h3 {
-    font-size: clamp(1.5rem, 4vw, 2.5rem);
-    margin-bottom: 10px;
+.welcome-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+}
+
+.welcome-text {
+    font-size: 1.2rem;
     color: #333;
 }
 
-.welcome-message p {
-    font-size: clamp(0.9rem, 2.5vw, 1.2rem);
-    margin-bottom: 5px;
-}
-
 .chat-input-area {
-    padding: clamp(15px, 3vw, 25px);
-    background: #fff;
-    border-top: var(--comic-border-width) solid var(--comic-border-color);
+    padding: 15px;
+    background: #f5f5f5;
+    border-top: 2px solid #000;
     display: flex;
     gap: 10px;
-    align-items: center;
 }
 
 .chat-input {
     flex: 1;
-    padding: clamp(10px, 3vw, 15px);
-    font-size: clamp(1rem, 3vw, 1.2rem);
-    border: var(--comic-border-width) solid var(--comic-border-color);
-    border-radius: 10px;
-    background: #fff;
-    font-family: inherit;
+    padding: 10px 15px;
+    font-size: 1rem;
+    border: 2px solid #000;
+    border-radius: 5px;
     outline: none;
 }
 
 .chat-input:focus {
-    box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
+    outline: 2px solid #ff4757;
 }
 
-.chat-tips {
-    display: flex;
-    gap: 20px;
-    justify-content: center;
-    margin-top: 10px;
-    font-size: clamp(0.8rem, 2vw, 1rem);
-    color: #666;
-}
-
-.chat-tips span {
-    padding: 5px 10px;
-    background: #f0f0f0;
+.send-btn {
+    padding: 10px 25px;
+    font-size: 1rem;
+    font-weight: bold;
+    border: 2px solid #000;
     border-radius: 5px;
-    border: 2px solid var(--comic-border-color);
+    background: #ff4757;
+    color: #fff;
+    cursor: pointer;
+}
+
+.send-btn:hover {
+    background: #ff6b81;
 }
 
 /* Responsive design */
 @media (max-width: 768px) {
-    .screen {
-        padding: 10px;
-    }
-    
-    .comic-panel {
-        padding: 15px;
-        border-width: 2px;
-    }
-    
-    .comic-title {
-        font-size: 2.5rem;
-    }
-    
-    .chat-header h2 {
-        font-size: 1.5rem;
-    }
-    
-    .chat-container {
-        height: calc(100vh - 180px);
-    }
-}
-
-@media (max-width: 480px) {
-    .screen {
-        padding: 5px;
-        min-height: 100vh;
-    }
-    
-    .comic-header {
-        margin-bottom: 15px;
-    }
-    
-    .comic-panel {
-        padding: 10px;
-        border-width: 2px;
-    }
-    
     .comic-title {
         font-size: 2rem;
     }
     
-    .color-swatch {
-        width: 35px;
-        height: 35px;
+    .style-options {
+        flex-direction: column;
     }
     
-    .comic-button {
-        font-size: 1rem;
-        padding: 10px 20px;
+    .chat-input-area {
+        flex-direction: column;
     }
     
-    .chat-container {
-        height: calc(100vh - 160px);
-        border-width: 2px;
-    }
-    
-    .chat-header h2 {
-        font-size: 1.2rem;
+    .send-btn {
+        width: 100%;
     }
 }
