@@ -23,32 +23,26 @@ body {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     min-height: 100vh;
     color: #000;
-    overflow: hidden;
+    overflow-x: hidden;
 }
 
 #app {
-    width: 100vw;
-    height: 100vh;
-    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    padding: 20px;
 }
 
 /* Screen transitions */
 .screen {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    display: flex;
+    display: none;
     flex-direction: column;
+    align-items: center;
     animation: pageFadeIn 0.6s ease-out;
 }
 
 .screen.active {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    z-index: 10;
+    animation: pageFadeIn 0.6s ease-out;
 }
 
 @keyframes pageFadeIn {
@@ -65,13 +59,12 @@ body {
 /* Comic Header */
 .comic-header {
     text-align: center;
-    margin-bottom: 30px;
-    margin-top: 20px;
+    margin-bottom: 20px;
 }
 
 .comic-title {
     font-family: 'Bangers', cursive;
-    font-size: 5rem;
+    font-size: clamp(3rem, 8vw, 6rem);
     color: var(--comic-primary);
     text-shadow: 4px 4px 0 var(--comic-border-color);
     letter-spacing: 3px;
@@ -85,65 +78,60 @@ body {
 }
 
 .comic-subtitle {
-    font-family: 'Comic Neue', sans-serif;
-    font-size: 1.5rem;
+    font-size: clamp(1rem, 3vw, 1.5rem);
     color: #666;
     text-shadow: 2px 2px 0 var(--comic-border-color);
     font-weight: 700;
 }
 
-/* Comic Panels - The hallmark of comic books */
+/* Comic Panels */
 .comic-panel {
     background: var(--comic-bg-light);
     border: var(--comic-border-width) solid var(--comic-border-color);
-    border-radius: 10px;
-    padding: 30px;
+    border-radius: 15px;
+    padding: clamp(20px, 5vw, 40px);
     box-shadow: 10px 10px 0 rgba(0,0,0,0.2);
     width: 100%;
-    max-width: 600px;
-    margin: 0 auto;
+    max-width: 800px;
 }
 
-/* Form Groups */
+/* Form elements */
 .form-group {
-    margin-bottom: 25px;
+    margin-bottom: 20px;
 }
 
 .comic-label {
     display: block;
-    font-size: 1.2rem;
+    font-size: clamp(1rem, 3vw, 1.2rem);
     font-weight: 700;
     margin-bottom: 10px;
-    color: #000;
-    text-shadow: 1px 1px 0 var(--comic-border-color);
     font-family: 'Bangers', cursive;
+    color: #000;
 }
 
 .comic-input {
     width: 100%;
-    padding: 12px 15px;
-    font-family: 'Comic Neue', sans-serif;
-    font-size: 1.2rem;
+    padding: clamp(10px, 3vw, 15px);
+    font-size: clamp(1rem, 3vw, 1.2rem);
     border: var(--comic-border-width) solid var(--comic-border-color);
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--comic-bg-light);
     color: #000;
     outline: none;
-    box-shadow: 4px 4px 0 var(--comic-border-color);
+    font-family: inherit;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
     transition: all 0.2s;
 }
 
 .comic-input:focus {
-    transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0 var(--comic-border-color);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.2);
 }
 
-/* Color Picker */
 .comic-color-picker {
     width: 100%;
-    height: 50px;
+    height: clamp(40px, 8vw, 60px);
     border: var(--comic-border-width) solid var(--comic-border-color);
-    border-radius: 8px;
+    border-radius: 10px;
     cursor: pointer;
     margin-top: 10px;
 }
@@ -151,526 +139,297 @@ body {
 .color-suggestions {
     display: flex;
     gap: 8px;
-    margin-top: 15px;
+    margin-top: 10px;
+    flex-wrap: wrap;
     justify-content: center;
 }
 
 .color-swatch {
-    width: 35px;
-    height: 35px;
-    border: 2px solid var(--comic-border-color);
+    width: clamp(30px, 6vw, 50px);
+    height: clamp(30px, 6vw, 50px);
+    border: 3px solid var(--comic-border-color);
     border-radius: 50%;
     cursor: pointer;
-    transition: transform 0.2s;
+    transition: transform 0.2s, border-color 0.2s;
+    display: inline-block;
 }
 
 .color-swatch:hover {
     transform: scale(1.1);
+    border-color: var(--comic-primary);
 }
 
-/* Style and Expression Options */
-.style-options, .expression-options {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.style-btn, .expression-btn {
-    padding: 10px 20px;
-    font-family: 'Comic Neue', sans-serif;
-    font-weight: 700;
-    font-size: 1rem;
-    border: 3px solid var(--comic-border-color);
-    border-radius: 8px;
-    background: var(--comic-bg-light);
-    color: #000;
-    cursor: pointer;
-    box-shadow: 4px 4px 0 var(--comic-border-color);
-    transition: all 0.2s;
-}
-
-.style-btn:hover, .expression-btn:hover {
-    transform: translate(-3px, -3px);
-    box-shadow: 7px 7px 0 var(--comic-border-color);
-}
-
-.style-btn.selected, .expression-btn.selected {
-    background: var(--comic-primary);
-    color: #fff;
-    box-shadow: 5px 5px 0 var(--comic-border-color);
-}
-
-/* Character Preview */
+/* Character preview */
 .character-preview {
     margin: 20px auto;
     padding: 20px;
-    background: var(--comic-bg-light);
+    background: var(--comic-bg-dark);
     border: var(--comic-border-width) solid var(--comic-border-color);
-    border-radius: 10px;
+    border-radius: 15px;
     display: flex;
     justify-content: center;
     align-items: center;
+    min-height: clamp(100px, 20vw, 150px);
 }
 
 #preview-canvas {
     background: #fff;
     image-rendering: pixelated;
-    border-radius: 8px;
+    border-radius: 10px;
+    max-width: 100%;
+    max-height: clamp(100px, 20vw, 150px);
 }
 
-/* Comic Buttons */
+/* Buttons */
 .comic-button {
-    display: inline-block;
-    padding: 15px 40px;
-    font-family: 'Bangers', cursive;
-    font-size: 1.5rem;
+    font-size: clamp(1.2rem, 4vw, 2rem);
     font-weight: 400;
     border: 4px solid var(--comic-border-color);
     border-radius: 15px;
-    background: var(--comic-secondary);
+    background: var(--comic-primary);
     color: #fff;
     cursor: pointer;
-    box-shadow: 6px 6px 0 var(--comic-border-color);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.2);
     transition: all 0.2s;
     text-transform: uppercase;
     letter-spacing: 2px;
-    width: 100%;
+    padding: clamp(12px, 3vw, 20px) clamp(30px, 8vw, 50px);
 }
 
 .comic-button:hover {
     transform: translate(-4px, -4px);
-    box-shadow: 10px 10px 0 var(--comic-border-color);
+    box-shadow: 10px 10px 0 rgba(0,0,0,0.2);
 }
 
-.comic-button-primary {
-    background: linear-gradient(45deg, #ff6b81, #ff4757);
+.comic-button:active {
+    transform: translate(-2px, -2px);
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
 }
 
-.comic-button-secondary {
-    background: linear-gradient(45deg, #747d8c, #70a1ff);
-    padding: 10px 25px;
-    font-size: 1.2rem;
+/* Style and expression options */
+.style-options {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
 }
 
-.button-text {
-    text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+.style-btn {
+    padding: clamp(8px, 2vw, 12px) clamp(15px, 4vw, 20px);
+    font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+    font-weight: 700;
+    border: 3px solid var(--comic-border-color);
+    border-radius: 8px;
+    background: var(--comic-bg-light);
+    color: #000;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
+    transition: all 0.2s;
+    font-family: inherit;
 }
 
-/* Chat Screen Layout */
-#chat-screen {
-    flex-direction: column;
-    padding: 0;
+.style-btn:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 7px 7px 0 rgba(0,0,0,0.2);
 }
 
-.comic-header-bar {
-    width: 100%;
-    padding: 15px 25px;
-    background: #fff;
-    border-bottom: var(--comic-border-width) solid var(--comic-border-color);
+.style-btn.selected {
+    background: var(--comic-primary);
+    color: #fff;
+    box-shadow: 5px 5px 0 rgba(0,0,0,0.2);
+}
+
+/* Chat screen */
+.chat-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 4px 4px 0 rgba(0,0,0,0.1);
+    padding: clamp(10px, 3vw, 20px);
+    background: #333;
+    color: #fff;
+    border-bottom: var(--comic-border-width) solid var(--comic-border-color);
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
 }
 
-.comic-title-small {
+.chat-header h2 {
+    font-size: clamp(1.5rem, 5vw, 3rem);
     font-family: 'Bangers', cursive;
-    font-size: 2.5rem;
-    color: var(--comic-primary);
-    text-shadow: 3px 3px 0 var(--comic-border-color);
     letter-spacing: 2px;
 }
 
-.header-controls {
+.chat-controls {
     display: flex;
-    gap: 20px;
+    gap: 15px;
     align-items: center;
 }
 
-.user-list {
+.user-info {
     display: flex;
     align-items: center;
-    gap: 10px;
-}
-
-.user-list-header {
-    font-family: 'Bangers', cursive;
-    color: #000;
-    font-size: 1.2rem;
-    text-shadow: 1px 1px 0 var(--comic-border-color);
-}
-
-#users-online {
-    list-style: none;
-    display: flex;
     gap: 8px;
-    flex-wrap: wrap;
-    max-width: 200px;
+    font-weight: bold;
+    color: #fff;
 }
 
-.user-list-item {
-    background: var(--comic-bg-light);
-    border: 2px solid var(--comic-border-color);
-    border-radius: 20px;
-    padding: 4px 12px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    box-shadow: 2px 2px 0 var(--comic-border-color);
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-/* Game Container */
-.game-container {
-    flex: 1;
-    display: flex;
-    width: 100%;
-    height: calc(100vh - 70px);
+#leave-chat {
+    padding: clamp(8px, 2vw, 15px) clamp(20px, 5vw, 40px);
+    font-size: clamp(0.9rem, 3vw, 1.2rem);
+    font-weight: bold;
+    border: 3px solid #fff;
+    border-radius: 8px;
     background: #fff;
-    overflow: hidden;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
 }
 
-.comic-background {
-    flex: 1;
-    position: relative;
-    background: 
-        linear-gradient(to bottom right, #e8f4f8, #e0f7fa),
-        repeating-linear-gradient(
-            45deg,
-            transparent,
-            transparent 10px,
-            rgba(0,0,0,0.05) 10px,
-            rgba(0,0,0,0.05) 50px
-        );
+#leave-chat:hover {
+    background: #f0f0f0;
 }
 
-#game-canvas {
-    flex: 1;
-}
-
-/* Chat Panel */
-.chat-panel {
-    width: 350px;
-    background: #fff;
-    border-left: var(--comic-border-width) solid var(--comic-border-color);
+.chat-container {
     display: flex;
     flex-direction: column;
-    box-shadow: -4px 4px 15px rgba(0,0,0,0.1);
+    height: calc(100vh - 200px);
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    border: var(--comic-border-width) solid var(--comic-border-color);
+    border-radius: 15px;
+    box-shadow: 10px 10px 0 rgba(0,0,0,0.2);
+    overflow: hidden;
 }
 
 .chat-messages {
     flex: 1;
+    padding: clamp(15px, 3vw, 30px);
     overflow-y: auto;
-    padding: 20px;
-    background: var(--comic-bg-dark);
+    background: #f9f9f9;
 }
 
-.chat-messages::-webkit-scrollbar {
-    width: 10px;
+.welcome-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    text-align: center;
+    color: #666;
 }
 
-.chat-messages::-webkit-scrollbar-track {
-    background: var(--comic-bg-light);
-    border-left: var(--comic-border-width) solid var(--comic-border-color);
+.welcome-message h3 {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    margin-bottom: 10px;
+    color: #333;
 }
 
-.chat-messages::-webkit-scrollbar-thumb {
-    background: var(--comic-primary);
-    border: 2px solid var(--comic-border-color);
-}
-
-/* Comic Style Chat Messages */
-.chat-message {
-    margin-bottom: 15px;
-    position: relative;
-    animation: messagePop 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
-}
-
-@keyframes messagePop {
-    0% { transform: scale(0) rotate(-5deg); opacity: 0; }
-    70% { transform: scale(1.05) rotate(3deg); }
-    100% { transform: scale(1) rotate(0); opacity: 1; }
-}
-
-.chat-message .message-content {
-    padding: 12px 16px;
-    background: #fff;
-    border: 3px solid var(--comic-border-color);
-    border-radius: 20px;
-    position: relative;
-    box-shadow: 4px 4px 0 var(--comic-border-color);
-    max-width: 90%;
-}
-
-.chat-message .message-content::before {
-    content: '';
-    position: absolute;
-    left: -15px;
-    top: 50%;
-    transform: translateY(-50%);
-    border-width: 12px 12px 12px 0;
-    border-style: solid;
-    border-color: transparent var(--comic-border-color) transparent transparent;
-}
-
-.chat-message .message-content::after {
-    content: '';
-    position: absolute;
-    left: -9px;
-    top: 50%;
-    transform: translateY(-50%);
-    border-width: 9px 9px 9px 0;
-    border-style: solid;
-    border-color: transparent #fff transparent transparent;
-}
-
-.chat-message .message-header {
-    font-weight: 700;
-    font-size: 0.9rem;
-    color: var(--comic-primary);
+.welcome-message p {
+    font-size: clamp(0.9rem, 2.5vw, 1.2rem);
     margin-bottom: 5px;
 }
 
-.chat-message .message-body {
-    font-size: 1rem;
-    line-height: 1.4;
-}
-
-.chat-system-message {
-    text-align: center;
-    font-style: italic;
-    color: #666;
-    font-size: 0.9rem;
-    margin: 10px 0;
-}
-
-/* Chat Input */
 .chat-input-area {
-    padding: 20px;
-    background: var(--comic-bg-light);
+    padding: clamp(15px, 3vw, 25px);
+    background: #fff;
     border-top: var(--comic-border-width) solid var(--comic-border-color);
-}
-
-.input-wrapper {
     display: flex;
     gap: 10px;
     align-items: center;
 }
 
-.input-prefix {
-    font-family: 'Bangers', cursive;
-    font-size: 1.5rem;
-    color: var(--comic-primary);
-    padding: 10px;
-    text-shadow: 1px 1px 0 var(--comic-border-color);
+.chat-input {
+    flex: 1;
+    padding: clamp(10px, 3vw, 15px);
+    font-size: clamp(1rem, 3vw, 1.2rem);
+    border: var(--comic-border-width) solid var(--comic-border-color);
+    border-radius: 10px;
+    background: #fff;
+    font-family: inherit;
+    outline: none;
+}
+
+.chat-input:focus {
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
 }
 
 .chat-tips {
     display: flex;
-    justify-content: space-around;
-    margin-top: 15px;
-    padding-top: 15px;
-    border-top: 2px dashed var(--comic-border-color);
-    font-size: 0.85rem;
+    gap: 20px;
+    justify-content: center;
+    margin-top: 10px;
+    font-size: clamp(0.8rem, 2vw, 1rem);
     color: #666;
-    font-style: italic;
 }
 
-/* Responsive Design */
-@media (max-width: 900px) {
-    .game-container {
-        flex-direction: column;
+.chat-tips span {
+    padding: 5px 10px;
+    background: #f0f0f0;
+    border-radius: 5px;
+    border: 2px solid var(--comic-border-color);
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .screen {
+        padding: 10px;
     }
     
-    .chat-panel {
-        width: 100%;
-        height: 300px;
-        border-left: none;
-        border-top: var(--comic-border-width) solid var(--comic-border-color);
+    .comic-panel {
+        padding: 15px;
+        border-width: 2px;
     }
     
     .comic-title {
-        font-size: 3.5rem;
+        font-size: 2.5rem;
     }
     
-    .comic-button {
-        padding: 12px 30px;
-    }
-}
-
-@media (max-width: 600px) {
-    .comic-header-bar {
-        flex-direction: column;
-        gap: 15px;
+    .chat-header h2 {
+        font-size: 1.5rem;
     }
     
-    .header-controls {
-        flex-direction: column;
-        width: 100%;
-    }
-    
-    .user-list-content {
-        max-width: 100%;
-    }
-    
-    .user-list-header {
-        width: 100%;
-        text-align: center;
+    .chat-container {
+        height: calc(100vh - 180px);
     }
 }
 
 @media (max-width: 480px) {
-    .comic-panel {
-        padding: 20px 15px;
-        max-width: 100%;
+    .screen {
+        padding: 5px;
+        min-height: 100vh;
     }
     
-    .comic-title {
-        font-size: 3.5rem;
-    }
-    
-    .form-group {
+    .comic-header {
         margin-bottom: 15px;
     }
     
-    .comic-label {
-        font-size: 1rem;
+    .comic-panel {
+        padding: 10px;
+        border-width: 2px;
     }
     
-    .comic-input {
-        padding: 10px 12px;
-        font-size: 1rem;
+    .comic-title {
+        font-size: 2rem;
     }
     
-    .style-options,
-    .expression-options {
-        flex-wrap: wrap;
-        gap: 5px;
-    }
-    
-    .style-btn,
-    .expression-btn {
-        padding: 8px 12px;
-        font-size: 0.9rem;
-        min-width: auto;
+    .color-swatch {
+        width: 35px;
+        height: 35px;
     }
     
     .comic-button {
-        padding: 12px 30px;
-        font-size: 1.3rem;
+        font-size: 1rem;
+        padding: 10px 20px;
     }
-}
-
-/* Character Speech Bubble Styles */
-.comic-speech-bubble {
-    position: absolute;
-    background: #fff;
-    border: 3px solid #000;
-    border-radius: 20px;
-    padding: 10px 15px;
-    font-family: 'Comic Neue', sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    color: #000;
-    box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
-    pointer-events: none;
-    z-index: 200;
-    max-width: 200px;
-}
-
-.comic-speech-bubble::before {
-    content: '';
-    position: absolute;
-    bottom: -10px;
-    left: 20px;
-    border-width: 10px 10px 0;
-    border-style: solid;
-    border-color: #000 transparent;
-    display: block;
-    width: 0;
-}
-
-/* Character Thought Bubble Styles */
-.comic-thought-bubble {
-    position: absolute;
-    background: #fff;
-    border: 3px solid #000;
-    border-radius: 50% 50% 45% 45%;
-    padding: 10px;
-    font-family: 'Comic Neue', sans-serif;
-    font-style: italic;
-    font-size: 12px;
-    color: #000;
-    box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
-    pointer-events: none;
-    z-index: 100;
-    max-width: 150px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.comic-thought-bubble::before {
-    content: '';
-    position: absolute;
-    bottom: -8px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 10px;
-    height: 10px;
-    background: #fff;
-    border-bottom: 3px solid #000;
-    border-right: 3px solid #000;
-    border-radius: 0 0 5px 0;
-}
-
-/* Comic Noise Texture */
-.comic-noise {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    opacity: 0.05;
-    z-index: 9999;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-}
-
-/* Comic Panel Corners Decoration */
-.comic-corner-deco {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    border: 3px solid #000;
-    pointer-events: none;
-}
-
-.comic-corner-deco.corner-top-left {
-    top: 5px;
-    left: 5px;
-    border-right: none;
-    border-bottom: none;
-}
-
-.comic-corner-deco.corner-top-right {
-    top: 5px;
-    right: 5px;
-    border-left: none;
-    border-bottom: none;
-}
-
-.comic-corner-deco.corner-bottom-left {
-    bottom: 5px;
-    left: 5px;
-    border-right: none;
-    border-top: none;
-}
-
-.comic-corner-deco.corner-bottom-right {
-    bottom: 5px;
-    right: 5px;
-    border-left: none;
-    border-top: none;
+    
+    .chat-container {
+        height: calc(100vh - 160px);
+        border-width: 2px;
+    }
+    
+    .chat-header h2 {
+        font-size: 1.2rem;
+    }
 }

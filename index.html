@@ -31,86 +31,58 @@
                 <div class="form-group">
                     <label class="comic-label">Body Color:</label>
                     <input type="color" id="body-color" value="#ff0000" class="comic-color-picker">
-                    <div class="color-suggestions">
-                        <span class="color-swatch" style="background: #ff0000;" data-color="#ff0000"></span>
-                        <span class="color-swatch" style="background: #00ff00;" data-color="#00ff00"></span>
-                        <span class="color-swatch" style="background: #0000ff;" data-color="#0000ff"></span>
-                        <span class="color-swatch" style="background: #ffff00;" data-color="#ffff00"></span>
-                        <span class="color-swatch" style="background: #ff00ff;" data-color="#ff00ff"></span>
-                        <span class="color-swatch" style="background: #00ffff;" data-color="#00ffff"></span>
-                    </div>
                 </div>
                 
                 <div class="form-group">
-                    <label class="comic-label">Comic Style:</label>
+                    <label class="comic-label">Choose Your Style:</label>
                     <div class="style-options">
                         <button class="style-btn selected" data-style="hero">Hero</button>
                         <button class="style-btn" data-style="villain">Villain</button>
-                        <button class="style-btn" data-style="sidekick">Sidekick</button>
                         <button class="style-btn" data-style="alien">Alien</button>
                         <button class="style-btn" data-style="monster">Monster</button>
                     </div>
                 </div>
                 
                 <div class="form-group">
-                    <label class="comic-label">Expression:</label>
-                    <div class="expression-options">
-                        <button class="expression-btn selected" data-expression="neutral">Neutral</button>
-                        <button class="expression-btn" data-expression="happy">Happy</button>
-                        <button class="expression-btn" data-expression="shocked">Shocked</button>
-                        <button class="expression-btn" data-expression="angry">Angry</button>
-                        <button class="expression-btn" data-expression="love">Love</button>
-                    </div>
+                    <button id="enter-chat" class="comic-button comic-button-primary">
+                        <span class="button-text">ENTER CHAT ROOM</span>
+                    </button>
                 </div>
-                
-                <button id="enter-chat" class="comic-button comic-button-primary">
-                    <span class="button-text">ENTER CHAT ROOM</span>
-                </button>
             </div>
         </div>
         
         <!-- Chat Room Screen -->
         <div id="chat-screen" class="screen">
-            <div class="comic-header-bar">
-                <div class="header-title">
-                    <h2 class="comic-title-small">COMIC CHAT ROOM</h2>
-                </div>
-                <div class="header-controls">
-                    <div class="user-list">
-                        <div class="user-list-header">
-                            <span>👤</span>
-                            <span id="user-count">0</span> USERS
-                        </div>
-                        <ul id="users-online" class="user-list-content"></ul>
-                    </div>
-                    <button id="leave-chat" class="comic-button comic-button-secondary">
-                        <span class="button-text">LEAVE</span>
-                    </button>
-                </div>
-            </div>
-            
-            <div class="game-container">
-                <!-- Comic Book Style Background with Panels -->
-                <div class="comic-background">
-                    <canvas id="game-canvas" width="800" height="450"></canvas>
-                </div>
-                
-                <!-- Chat Area -->
-                <div class="chat-panel">
-                    <div class="chat-messages" id="chat-messages">
-                        <div class="chat-system-message">Welcome to Comic Chat! Create your character and start chatting!</div>
-                    </div>
-                    <div class="chat-input-area">
-                        <div class="input-wrapper">
-                            <span class="input-prefix">@</span>
-                            <input type="text" id="chat-input" placeholder="Type your message..." maxlength="120" class="comic-input">
-                            <button id="send-btn" class="comic-button comic-button-primary">
-                                <span class="button-text">SEND</span>
+            <div id="chat-screen" class="screen">
+                <div id="chat-screen" class="screen">
+                    <div class="chat-header">
+                        <h2>Comic Chat Room</h2>
+                        <div class="chat-controls">
+                            <div class="user-info">
+                                <span class="user-avatar">👤</span>
+                                <span class="user-name" id="user-name">Hero</span>
+                            </div>
+                            <button id="leave-chat" class="chat-leave-btn">
+                                <span class="button-text">Leave Chat</span>
                             </button>
                         </div>
-                        <div class="chat-tips">
-                            <span>💬 Click in the room to move</span>
-                            <span>👥 Check who's online</span>
+                    </div>
+                    
+                    <div class="chat-area">
+                        <div class="chat-messages" id="chat-messages">
+                            <div class="welcome-message">
+                                <div class="welcome-icon">👋</div>
+                                <h3>Welcome to Comic Chat!</h3>
+                                <p>Click in the room to move your character</p>
+                                <p>Use the chat below to talk to others</p>
+                            </div>
+                        </div>
+                        
+                        <div class="chat-input-area">
+                            <input type="text" id="chat-input" class="chat-input" placeholder="Type your message..." maxlength="200">
+                            <button id="send-message" class="send-btn">
+                                <span class="button-text">Send</span>
+                            </button>
                         </div>
                     </div>
                 </div>
