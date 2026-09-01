@@ -5,16 +5,28 @@
 
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
+    console.log('Comic Chat initialized');
+    
     // Get DOM elements
     const enterBtn = document.getElementById('enter-btn');
     const leaveBtn = document.getElementById('leave-btn');
     const sendBtn = document.getElementById('send-btn');
     const chatInput = document.getElementById('chat-input');
     
+    if (!enterBtn) {
+        console.error('Enter button not found!');
+        return;
+    }
+    
+    console.log('Enter button found:', enterBtn);
+    
     // Enter chat button
     enterBtn.addEventListener('click', () => {
+        console.log('Enter button clicked');
         const nameInput = document.getElementById('username');
         const name = nameInput.value.trim();
+        
+        console.log('Username:', name);
         
         if (!name) {
             alert('Please enter a name for your character!');
@@ -33,12 +45,16 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         
         localStorage.setItem('comicChatCharacter', JSON.stringify(characterData));
+        console.log('Character data saved:', characterData);
         
         // Switch screens
-        document.getElementById('creation-screen').classList.remove('active');
-        document.getElementById('creation-screen').style.display = 'none';
-        document.getElementById('chat-screen').classList.add('active');
-        document.getElementById('chat-screen').style.display = 'flex';
+        const creationScreen = document.getElementById('creation-screen');
+        const chatScreen = document.getElementById('chat-screen');
+        
+        creationScreen.style.display = 'none';
+        chatScreen.style.display = 'flex';
+        
+        console.log('Screens switched');
         
         // Update user name display
         const userNameDisplay = document.getElementById('user-name');
@@ -49,10 +65,12 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Leave chat button
     leaveBtn.addEventListener('click', () => {
-        document.getElementById('chat-screen').classList.remove('active');
-        document.getElementById('chat-screen').style.display = 'none';
-        document.getElementById('creation-screen').classList.add('active');
-        document.getElementById('creation-screen').style.display = 'flex';
+        console.log('Leave button clicked');
+        const chatScreen = document.getElementById('chat-screen');
+        const creationScreen = document.getElementById('creation-screen');
+        
+        chatScreen.style.display = 'none';
+        creationScreen.style.display = 'flex';
         
         // Clear saved character
         localStorage.removeItem('comicChatCharacter');

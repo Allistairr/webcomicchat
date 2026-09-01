@@ -19,23 +19,33 @@ body {
 }
 
 /* Screen styles */
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
 #creation-screen {
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
 }
 
 #chat-screen {
     display: none;
 }
 
-#creation-screen.hidden {
-    display: none;
-}
-
+/* Show chat screen */
 #chat-screen.active {
     display: flex;
+    flex-direction: column;
 }
 
-#chat-screen.hidden {
+/* Hide creation screen */
+#creation-screen.hidden {
     display: none;
 }
 
